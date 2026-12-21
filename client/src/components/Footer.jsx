@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { GraduationCap } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 export default function Footer() {
   return (
@@ -21,11 +21,8 @@ export default function Footer() {
           }}
         >
           <div>
-            <div className="brand-link" style={{ marginBottom: '0.75rem' }}>
-              <div className="brand-mark">
-                <GraduationCap size={18} />
-              </div>
-              <span className="brand-name">CodePath</span>
+            <div style={{ marginBottom: '0.75rem' }}>
+              <BrandLogo size={32} />
             </div>
             <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               Learn smarter. Code better. Progress further. Structured programming education powered by AI.

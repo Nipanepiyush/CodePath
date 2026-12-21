@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Eye, EyeOff, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function Login() {
   const { login } = useAuth();
@@ -27,51 +28,64 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-split">
-      {/* Left Brand Panel */}
-      <aside className="auth-brand-panel">
+    <div className="auth-page">
+      <header style={{ padding: '1.15rem 1.5rem', maxWidth: 1120, width: '100%', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Link to="/" className="brand-link">
-          <div className="brand-mark" style={{ background: 'rgba(255,255,255,0.16)' }}>
-            <GraduationCap size={20} />
-          </div>
-          <div>
-            <span className="brand-name" style={{ color: '#ffffff' }}>CodePath</span>
-            <span className="brand-tagline" style={{ color: 'rgba(255,255,255,0.75)' }}>
-              Learn smarter. Code better. Progress further.
-            </span>
-          </div>
+          <BrandLogo size={36} />
         </Link>
+        <Link to="/" className="btn btn-ghost btn-sm">
+          Back to Home
+        </Link>
+      </header>
 
-        <div style={{ maxWidth: 420 }}>
-          <h2 style={{ color: '#ffffff', fontSize: '1.85rem', margin: '0 0 1rem', lineHeight: 1.25 }}>
-            Structured programming mastery for students.
-          </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', color: 'rgba(255,255,255,0.86)', fontSize: '0.92rem' }}>
+      <main className="auth-shell">
+        {/* Left Value Showcase */}
+        <section className="auth-showcase" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <span className="badge badge-blue" style={{ alignSelf: 'flex-start' }}>
+            <Sparkles size={13} /> 8-Level Guided Programming Engine
+          </span>
+
+          <h1 style={{ margin: 0, fontSize: 'clamp(1.85rem, 3.2vw, 2.5rem)', lineHeight: 1.18 }}>
+            Learn smarter. Build real coding mastery.
+          </h1>
+
+          <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.65, maxWidth: 460 }}>
+            Continue your structured roadmaps, practice with validated MCQs and coding puzzles, and get guided hints from your AI Tutor.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 500 }}>
             {[
-              'Step-by-step roadmaps from C & Java to MERN',
-              'AI-generated quizzes with instant explanations',
-              'Real-time progress and coding streak tracking',
+              'Ultra Beginner to Extreme curriculum across 9 languages',
+              'Real-time mastery tracking & personalized recommendations',
+              'Interactive 7-section lessons with theory, diagrams & examples',
             ].map((item, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <CheckCircle2 size={17} color="#93c5fd" />
+                <CheckCircle2 size={18} color="var(--milky-green)" style={{ flexShrink: 0 }} />
                 <span>{item}</span>
               </div>
             ))}
           </div>
-        </div>
 
-        <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.65)' }}>
-          © {new Date().getFullYear()} CodePath Learning Platform
-        </div>
-      </aside>
+          <pre className="code-block" style={{ margin: 0, maxWidth: 440, boxShadow: 'var(--shadow-md)' }}>{`// Your daily progress syncs automatically
+const nextStep = await codepath.getRecommendedTopic();
+console.log("Ready:", nextStep.title);`}</pre>
+        </section>
 
-      {/* Right Form Panel */}
-      <main className="auth-form-panel">
-        <div className="card" style={{ width: '100%', maxWidth: 420, padding: '2rem', boxShadow: 'var(--shadow-md)' }}>
-          <div style={{ marginBottom: '1.5rem' }}>
-            <h1 style={{ margin: '0 0 0.35rem', fontSize: '1.45rem' }}>Welcome back</h1>
+        {/* Right Elevated Auth Card */}
+        <section className="auth-card">
+          <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <Link to="/login" className="auth-tab active" role="tab" aria-selected="true">
+              Sign In
+            </Link>
+            <Link to="/register" className="auth-tab" role="tab" aria-selected="false">
+              Create Account
+            </Link>
+          </div>
+
+          <div style={{ marginBottom: '1.35rem' }}>
+            <h2 style={{ margin: '0 0 0.3rem', fontSize: '1.4rem' }}>Welcome back</h2>
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-              Sign in to continue your programming roadmap.
+              Enter your credentials to access your learning workspace.
             </p>
           </div>
 
@@ -82,7 +96,7 @@ export default function Login() {
                 background: 'var(--error-bg)',
                 border: '1px solid var(--error-border)',
                 color: 'var(--error)',
-                padding: '0.7rem 0.85rem',
+                padding: '0.72rem 0.9rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.85rem',
                 marginBottom: '1rem',
@@ -132,7 +146,7 @@ export default function Login() {
                   onClick={() => setShowPassword((v) => !v)}
                   style={{
                     position: 'absolute',
-                    right: 8,
+                    right: 10,
                     top: '50%',
                     transform: 'translateY(-50%)',
                     border: 'none',
@@ -147,18 +161,18 @@ export default function Login() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary btn-lg" style={{ width: '100%' }} disabled={loading}>
+            <button type="submit" className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: '0.25rem' }} disabled={loading}>
               {loading ? 'Signing in...' : 'Sign In'} <ArrowRight size={16} />
             </button>
           </form>
 
-          <p style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-            New to CodePath?{' '}
+          <p style={{ marginTop: '1.35rem', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            Don&apos;t have an account?{' '}
             <Link to="/register" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-              Create a student account
+              Create one for free
             </Link>
           </p>
-        </div>
+        </section>
       </main>
     </div>
   );

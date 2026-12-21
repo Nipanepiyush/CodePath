@@ -11,13 +11,13 @@ import {
   Settings,
   LogOut,
   X,
-  GraduationCap,
   Bell,
   User,
   Award,
   CheckSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from './BrandLogo';
 
 const LEARN_NAV = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -61,13 +61,7 @@ export default function Sidebar({ isOpen, onClose }) {
       <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Primary Sidebar">
         <div className="sidebar-header">
           <NavLink to="/" className="brand-link" onClick={onClose}>
-            <div className="brand-mark">
-              <GraduationCap size={19} />
-            </div>
-            <div>
-              <span className="brand-name">CodePath</span>
-              <span className="brand-tagline">Learning Platform</span>
-            </div>
+            <BrandLogo size={32} showTagline />
           </NavLink>
           <button
             type="button"

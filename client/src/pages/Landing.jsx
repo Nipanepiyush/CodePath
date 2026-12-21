@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import {
-  GraduationCap,
   ArrowRight,
   Map,
   Sparkles,
@@ -14,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { ProgressBar } from '../components/ProgressBar';
 import Footer from '../components/Footer';
+import BrandLogo from '../components/BrandLogo';
 
 const FEATURED_COURSES = [
   {
@@ -109,10 +109,7 @@ export default function Landing() {
           }}
         >
           <a href="#home" className="brand-link">
-            <div className="brand-mark">
-              <GraduationCap size={19} />
-            </div>
-            <span className="brand-name">CodePath</span>
+            <BrandLogo size={36} />
           </a>
 
           <nav

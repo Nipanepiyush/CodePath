@@ -143,9 +143,8 @@ export default function Dashboard() {
                 <div
                   key={cp.courseId}
                   style={{
-                    padding: '0.9rem',
+                    padding: '0.9rem 1rem',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border)',
                     background: 'var(--bg-main)',
                     display: 'flex',
                     flexDirection: 'column',
@@ -194,9 +193,9 @@ export default function Dashboard() {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '0.75rem',
-                    padding: '0.72rem 0.85rem',
+                    padding: '0.75rem 0.9rem',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border)',
+                    background: 'var(--bg-main)',
                   }}
                 >
                   <div>
@@ -260,10 +259,9 @@ export default function Dashboard() {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     gap: '0.6rem',
-                    padding: '0.58rem 0.7rem',
+                    padding: '0.6rem 0.75rem',
                     borderRadius: 'var(--radius-xs)',
                     background: 'var(--bg-main)',
-                    border: '1px solid var(--border)',
                   }}
                 >
                   <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>{act.text}</span>
@@ -297,9 +295,9 @@ export default function Dashboard() {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    padding: '0.62rem 0.8rem',
+                    padding: '0.65rem 0.85rem',
                     borderRadius: 'var(--radius-xs)',
-                    border: '1px solid var(--border)',
+                    background: 'var(--bg-main)',
                   }}
                 >
                   <div>
