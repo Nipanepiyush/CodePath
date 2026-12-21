@@ -1,5 +1,16 @@
 import mongoose from 'mongoose';
 
+const pushSubscriptionSchema = new mongoose.Schema(
+  {
+    endpoint: { type: String, required: true },
+    keys: {
+      p256dh: { type: String, required: true },
+      auth: { type: String, required: true },
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -23,6 +34,10 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
     avatar: {
+      type: String,
+      default: '',
+    },
+    avatarPublicId: {
       type: String,
       default: '',
     },
@@ -59,12 +74,27 @@ const userSchema = new mongoose.Schema(
         ref: 'Course',
       },
     ],
+    notificationPreferences: {
+      dailyReminderEnabled: { type: Boolean, default: true },
+      reminderTime: { type: String, default: '19:00' }, // HH:mm 24h
+      timezone: { type: String, default: 'UTC' },
+      browserPushEnabled: { type: Boolean, default: false },
+      achievementNotifications: { type: Boolean, default: true },
+      courseUpdateNotifications: { type: Boolean, default: true },
+      lastReminderLocalDate: { type: String, default: '' },
+    },
+    pushSubscriptions: {
+      type: [pushSubscriptionSchema],
+      default: [],
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform(_doc, ret) {
         delete ret.passwordHash;
+        delete ret.avatarPublicId;
+        delete ret.pushSubscriptions;
         delete ret.__v;
         return ret;
       },

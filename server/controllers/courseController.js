@@ -3,6 +3,7 @@ import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import Enrollment from '../models/Enrollment.js';
 import Progress from '../models/Progress.js';
+import { createAndDeliverNotification } from '../services/notificationService.js';
 
 async function findCourseByIdOrSlug(idOrSlug) {
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -61,6 +62,17 @@ export async function enrollInCourse(req, res, next) {
     if (!req.user.enrolledCourses.some((id) => String(id) === String(course._id))) {
       req.user.enrolledCourses.push(course._id);
       await req.user.save();
+    }
+
+    if (req.user.notificationPreferences?.courseUpdateNotifications !== false) {
+      const firstName = (req.user.name || 'Student').trim().split(' ')[0];
+      await createAndDeliverNotification({
+        userId: req.user._id,
+        title: `Enrolled in ${course.title}`,
+        message: `Hey ${firstName}! Your ${course.title} roadmap is ready. Start your first lesson today!`,
+        type: 'course_update',
+        actionUrl: `/courses/${course.slug || course._id}`,
+      });
     }
 
     res.status(201).json({ message: `Enrolled in ${course.title}`, enrollment, course });

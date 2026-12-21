@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Search,
   Bell,
@@ -9,9 +9,11 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  CheckCircle2,
+  Check,
+  CheckCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
 import api from '../services/api';
 
 const ROUTE_TITLES = [
@@ -24,11 +26,14 @@ const ROUTE_TITLES = [
   { prefix: '/coding', title: 'Coding Practice' },
   { prefix: '/ai-mentor', title: 'AI Mentor' },
   { prefix: '/analytics', title: 'Analytics' },
+  { prefix: '/notifications', title: 'Notifications' },
+  { prefix: '/profile', title: 'Student Profile' },
   { prefix: '/settings', title: 'Settings' },
 ];
 
 export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
   const location = useLocation();
   const [query, setQuery] = useState('');
@@ -133,11 +138,12 @@ export default function Navbar({ onMenuClick }) {
       </div>
 
       <div className="navbar-right">
+        {/* Real-Time Notification Bell */}
         <div className="popover-menu">
           <button
             type="button"
             className="icon-btn"
-            aria-label="Notifications"
+            aria-label={`Notifications (${unreadCount} unread)`}
             aria-expanded={showNotifs}
             onClick={() => {
               setShowNotifs((v) => !v);
@@ -145,28 +151,136 @@ export default function Navbar({ onMenuClick }) {
             }}
           >
             <Bell size={17} />
-            <span className="notif-dot" />
+            {unreadCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -5,
+                  right: -5,
+                  minWidth: 18,
+                  height: 18,
+                  padding: '0 4px',
+                  borderRadius: 999,
+                  background: 'var(--primary)',
+                  color: '#ffffff',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  display: 'grid',
+                  placeItems: 'center',
+                  border: '2px solid #ffffff',
+                }}
+              >
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
 
           {showNotifs && (
-            <div className="dropdown-panel" style={{ width: 280 }}>
-              <div style={{ padding: '0.45rem 0.65rem', fontWeight: 700, fontSize: '0.84rem', borderBottom: '1px solid var(--border)' }}>
-                Notifications
+            <div className="dropdown-panel" style={{ width: 340, padding: 0, overflow: 'hidden' }}>
+              <div
+                style={{
+                  padding: '0.7rem 0.9rem',
+                  borderBottom: '1px solid var(--border)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>Notifications</span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', minHeight: 26 }}
+                    onClick={markAllAsRead}
+                  >
+                    <CheckCheck size={13} /> Mark all read
+                  </button>
+                )}
               </div>
-              <div style={{ padding: '0.4rem 0.2rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0.45rem', fontSize: '0.81rem' }}>
-                  <CheckCircle2 size={15} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>Current coding streak: {user?.streak || 0} day(s).</span>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0.45rem', fontSize: '0.81rem' }}>
-                  <CheckCircle2 size={15} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>Progress synced with CodePath database.</span>
-                </div>
+
+              <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+                {notifications.length === 0 ? (
+                  <div style={{ padding: '1.25rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    You're all caught up! No notifications yet.
+                  </div>
+                ) : (
+                  notifications.slice(0, 6).map((n) => (
+                    <div
+                      key={n._id}
+                      style={{
+                        padding: '0.75rem 0.9rem',
+                        borderBottom: '1px solid var(--border)',
+                        background: n.isRead ? '#ffffff' : 'var(--primary-light)',
+                        display: 'flex',
+                        gap: '0.6rem',
+                        alignItems: 'flex-start',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          background: n.isRead ? 'transparent' : 'var(--primary)',
+                          marginTop: 6,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div
+                        style={{ flex: 1, cursor: 'pointer' }}
+                        onClick={() => {
+                          if (!n.isRead) markAsRead(n._id);
+                          setShowNotifs(false);
+                          if (n.actionUrl) navigate(n.actionUrl);
+                        }}
+                      >
+                        <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-primary)' }}>
+                          {n.title}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+                          {n.message}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
+                          {new Date(n.createdAt).toLocaleString()}
+                        </div>
+                      </div>
+                      {!n.isRead && (
+                        <button
+                          type="button"
+                          title="Mark as read"
+                          aria-label="Mark as read"
+                          onClick={() => markAsRead(n._id)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--primary)',
+                            cursor: 'pointer',
+                            padding: 4,
+                          }}
+                        >
+                          <Check size={14} />
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div style={{ padding: '0.55rem', textAlign: 'center', borderTop: '1px solid var(--border)', background: 'var(--bg-main)' }}>
+                <Link
+                  to="/notifications"
+                  onClick={() => setShowNotifs(false)}
+                  style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--primary)' }}
+                >
+                  View all notifications
+                </Link>
               </div>
             </div>
           )}
         </div>
 
+        {/* Student Profile Trigger */}
         <div className="popover-menu">
           <button
             type="button"
@@ -177,7 +291,15 @@ export default function Navbar({ onMenuClick }) {
               setShowNotifs(false);
             }}
           >
-            <div className="avatar-circle">{initials}</div>
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.name}
+                style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover' }}
+              />
+            ) : (
+              <div className="avatar-circle">{initials}</div>
+            )}
             <div className="profile-meta">
               <div className="profile-name">{user?.name || 'Student'}</div>
               <div className="profile-role">{user?.skillLevel || 'Beginner'}</div>
@@ -196,10 +318,10 @@ export default function Navbar({ onMenuClick }) {
                 className="dropdown-item"
                 onClick={() => {
                   setShowProfile(false);
-                  navigate('/settings');
+                  navigate('/profile');
                 }}
               >
-                <User size={15} /> Profile & Settings
+                <User size={15} /> Student Profile
               </button>
               <button
                 type="button"
@@ -219,7 +341,7 @@ export default function Navbar({ onMenuClick }) {
                   navigate('/settings');
                 }}
               >
-                <Settings size={15} /> Preferences
+                <Settings size={15} /> Settings
               </button>
               <button
                 type="button"

@@ -77,6 +77,12 @@ export function AuthProvider({ children }) {
     return updated;
   };
 
+  const refreshUser = async () => {
+    const me = await fetchCurrentUser();
+    setUser(me);
+    return me;
+  };
+
   const enrollInCourse = async (courseId) => {
     const { data } = await api.post(`/courses/${courseId}/enroll`);
     const me = await fetchCurrentUser();
@@ -104,6 +110,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        refreshUser,
         enrollInCourse,
         completeLesson,
         refreshProgress,

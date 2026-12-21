@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import Progress from '../models/Progress.js';
+import { createAndDeliverNotification } from '../services/notificationService.js';
 
 async function findCourse(idOrSlug) {
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -63,7 +64,34 @@ export async function completeLesson(req, res, next) {
     });
 
     req.user.learningHours = Number(((req.user.learningHours || 0) + 0.5).toFixed(1));
+    req.user.lastActiveDate = new Date();
     await req.user.save();
+
+    if (req.user.notificationPreferences?.achievementNotifications !== false) {
+      const [totalInCourse, completedInCourse] = await Promise.all([
+        Lesson.countDocuments({ course: lesson.course._id }),
+        Progress.countDocuments({ user: req.user._id, course: lesson.course._id }),
+      ]);
+      const firstName = (req.user.name || 'Student').trim().split(' ')[0];
+
+      if (totalInCourse > 0 && completedInCourse >= totalInCourse) {
+        await createAndDeliverNotification({
+          userId: req.user._id,
+          title: 'Course Completed!',
+          message: `Congratulations ${firstName}! You completed all lessons in ${lesson.course.title}.`,
+          type: 'course_completion',
+          actionUrl: `/courses/${lesson.course.slug || lesson.course._id}`,
+        });
+      } else {
+        await createAndDeliverNotification({
+          userId: req.user._id,
+          title: 'Lesson Completed',
+          message: `Great job ${firstName}! You finished "${lesson.title}".`,
+          type: 'achievement',
+          actionUrl: `/lessons/${lesson.slug || lesson._id}`,
+        });
+      }
+    }
 
     res.status(201).json({
       message: `Completed "${lesson.title}"`,

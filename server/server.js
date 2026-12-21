@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -6,7 +7,9 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 
 import { connectDB } from './config/db.js';
+import { initSocket } from './config/socket.js';
 import { seedDatabase } from './utils/seedData.js';
+import { startReminderScheduler } from './services/reminderScheduler.js';
 import { verifyCsrf } from './middleware/authMiddleware.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -19,8 +22,10 @@ import quizRoutes from './routes/quizRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import codingRoutes from './routes/codingRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
+const httpServer = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 
@@ -66,6 +71,7 @@ app.use('/api/quizzes', quizRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/coding', codingRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // Error handling
 app.use(notFound);
@@ -74,7 +80,9 @@ app.use(errorHandler);
 async function startServer() {
   await connectDB();
   await seedDatabase();
-  app.listen(PORT, () => {
+  initSocket(httpServer);
+  startReminderScheduler();
+  httpServer.listen(PORT, () => {
     console.log(`CodePath server running on port ${PORT}`);
   });
 }

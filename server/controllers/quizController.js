@@ -1,6 +1,7 @@
 import Quiz from '../models/Quiz.js';
 import QuizResult from '../models/QuizResult.js';
 import { generateQuizWithAI, isAiConfigured } from '../services/aiService.js';
+import { createAndDeliverNotification } from '../services/notificationService.js';
 
 const CURATED_BANK = [
   {
@@ -220,6 +221,22 @@ export async function submitQuiz(req, res, next) {
       score,
       answersSubmitted: breakdown.map((b) => b.userAnswer),
     });
+
+    if (req.user.notificationPreferences?.achievementNotifications !== false) {
+      const totalQuizzes = await QuizResult.countDocuments({ user: req.user._id });
+      const firstName = (req.user.name || 'Student').trim().split(' ')[0];
+      const msg =
+        totalQuizzes === 1
+          ? `Congratulations ${firstName}! You completed your first programming quiz with ${score}%.`
+          : `Nice work ${firstName}! You scored ${score}% on ${quiz.language} (${quiz.topic}).`;
+      await createAndDeliverNotification({
+        userId: req.user._id,
+        title: 'Quiz Completed',
+        message: msg,
+        type: 'achievement',
+        actionUrl: '/analytics',
+      });
+    }
 
     res.status(201).json({
       result: {

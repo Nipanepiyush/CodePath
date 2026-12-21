@@ -12,6 +12,8 @@ import {
   LogOut,
   X,
   GraduationCap,
+  Bell,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -30,8 +32,15 @@ const PRACTICE_NAV = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const initials = (user?.name || 'ST')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   const handleLogout = async () => {
     await logout();
@@ -95,6 +104,22 @@ export default function Sidebar({ isOpen, onClose }) {
 
           <div className="sidebar-section-label">Account</div>
           <NavLink
+            to="/profile"
+            onClick={onClose}
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <User size={17} />
+            <span>Profile</span>
+          </NavLink>
+          <NavLink
+            to="/notifications"
+            onClick={onClose}
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <Bell size={17} />
+            <span>Notifications</span>
+          </NavLink>
+          <NavLink
             to="/settings"
             onClick={onClose}
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
@@ -105,6 +130,39 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
 
         <div className="sidebar-footer">
+          <NavLink
+            to="/profile"
+            onClick={onClose}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              padding: '0.45rem 0.6rem',
+              borderRadius: 'var(--radius-sm)',
+              marginBottom: '0.25rem',
+            }}
+          >
+            {user?.avatar ? (
+              <img
+                src={user.avatar}
+                alt={user.name}
+                style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+              />
+            ) : (
+              <div className="avatar-circle" style={{ width: 32, height: 32, flexShrink: 0 }}>
+                {initials}
+              </div>
+            )}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user?.name || 'Student'}
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {user?.skillLevel || 'Beginner'}
+              </div>
+            </div>
+          </NavLink>
+
           <button type="button" className="nav-item" onClick={handleLogout}>
             <LogOut size={17} />
             <span>Logout</span>
