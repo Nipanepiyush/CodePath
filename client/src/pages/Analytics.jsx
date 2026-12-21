@@ -13,6 +13,8 @@ import {
 import { Clock, BookOpen, CheckCircle2, Flame } from 'lucide-react';
 import api from '../services/api';
 import StatCard from '../components/StatCard';
+import PageHeader from '../components/PageHeader';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
 
 export default function Analytics() {
   const [data, setData] = useState(null);
@@ -25,7 +27,7 @@ export default function Analytics() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="card">Loading analytics...</div>;
+  if (loading) return <DashboardSkeleton />;
 
   const stats = data || {};
   const courseProgress = stats.courseProgress || [];
@@ -36,12 +38,10 @@ export default function Analytics() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>Progress Analytics</h2>
-          <p>Track your study hours, quiz accuracy, and topic mastery from real database records.</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Learning Analytics"
+        subtitle="Track your study hours, course completion, quiz accuracy, and topic mastery."
+      />
 
       <section className="stats-grid">
         <StatCard
@@ -56,7 +56,7 @@ export default function Analytics() {
           value={`${overallCompletion}%`}
           subtitle={`${stats.coursesEnrolled ?? 0} enrolled courses`}
           icon={BookOpen}
-          tone="purple"
+          tone="neutral"
         />
         <StatCard
           title="Lessons Completed"
@@ -76,9 +76,9 @@ export default function Analytics() {
 
       <div className="dashboard-grid">
         <section className="card col-span-6">
-          <h3 style={{ margin: '0 0 1rem', fontSize: '1.05rem', color: 'var(--text-navy)' }}>
+          <h2 style={{ margin: '0 0 1rem', fontSize: '1.02rem' }}>
             Weekly Study Activity (Hours)
-          </h3>
+          </h2>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={stats.weeklyActivity || []}>
@@ -86,18 +86,18 @@ export default function Analytics() {
                 <XAxis dataKey="day" stroke="#64748b" fontSize={12} />
                 <YAxis stroke="#64748b" fontSize={12} />
                 <Tooltip />
-                <Area type="monotone" dataKey="hours" stroke="#2563eb" fill="#dbeafe" strokeWidth={2.5} />
+                <Area type="monotone" dataKey="hours" stroke="#2563eb" fill="#eff6ff" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </section>
 
         <section className="card col-span-6">
-          <h3 style={{ margin: '0 0 1rem', fontSize: '1.05rem', color: 'var(--text-navy)' }}>
+          <h2 style={{ margin: '0 0 1rem', fontSize: '1.02rem' }}>
             Topic Mastery Breakdown (%)
-          </h3>
+          </h2>
           {(stats.topicMastery || []).length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
               Complete quizzes to populate your topic mastery chart.
             </p>
           ) : (
@@ -108,7 +108,7 @@ export default function Analytics() {
                   <XAxis type="number" domain={[0, 100]} stroke="#64748b" fontSize={12} />
                   <YAxis type="category" dataKey="topic" width={120} stroke="#64748b" fontSize={12} />
                   <Tooltip />
-                  <Bar dataKey="score" fill="#2563eb" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="score" fill="#2563eb" radius={[0, 5, 5, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

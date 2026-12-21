@@ -10,6 +10,7 @@ import {
   Sparkles,
   TrendingUp,
   AlertCircle,
+  Compass,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -22,6 +23,10 @@ import {
 } from 'recharts';
 import api from '../services/api';
 import StatCard from '../components/StatCard';
+import PageHeader from '../components/PageHeader';
+import { ProgressBar } from '../components/ProgressBar';
+import EmptyState from '../components/EmptyState';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -45,13 +50,11 @@ export default function Dashboard() {
     };
   }, []);
 
-  if (loading) {
-    return <div className="card">Loading your dashboard...</div>;
-  }
+  if (loading) return <DashboardSkeleton />;
 
   if (error) {
     return (
-      <div className="card" role="alert" style={{ color: 'var(--danger-600)' }}>
+      <div className="card" role="alert" style={{ color: 'var(--error)', borderColor: 'var(--error-border)', background: 'var(--error-bg)' }}>
         {error}
       </div>
     );
@@ -68,135 +71,121 @@ export default function Dashboard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <section className="welcome-banner">
-        <div>
-          <h2>Welcome back, {stats.studentName || 'Student'}!</h2>
-          <p>Continue your programming journey and achieve your learning goals.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-          <Link to="/quiz" className="btn btn-primary btn-sm">
-            <Sparkles size={16} /> Generate AI Quiz
-          </Link>
-          <Link to="/ai-mentor" className="btn btn-secondary btn-sm">
-            Ask AI Mentor
-          </Link>
-        </div>
-      </section>
+      <PageHeader
+        title={`Welcome back, ${stats.studentName || 'Student'}!`}
+        subtitle="Keep learning, keep practicing, and make progress every day."
+        actions={
+          <>
+            <Link to="/quiz" className="btn btn-primary btn-sm">
+              <Sparkles size={15} /> Generate AI Quiz
+            </Link>
+            <Link to="/ai-mentor" className="btn btn-secondary btn-sm">
+              Ask AI Mentor
+            </Link>
+          </>
+        }
+      />
 
       <section className="stats-grid" aria-label="Learning Statistics">
         <StatCard
-          title="Courses Enrolled"
+          title="Enrolled Courses"
           value={stats.coursesEnrolled ?? 0}
-          subtitle="Active enrollments"
+          subtitle="Active learning paths"
           icon={BookOpen}
           tone="blue"
         />
         <StatCard
           title="Lessons Completed"
           value={stats.lessonsCompleted ?? 0}
-          subtitle="Saved in your progress"
+          subtitle="Saved to your profile"
           icon={CheckCircle2}
           tone="green"
         />
         <StatCard
           title="Average Quiz Score"
           value={`${stats.averageQuizScore ?? 0}%`}
-          subtitle={`Across ${quizResults.length} completed quiz(zes)`}
+          subtitle={`Across ${quizResults.length} quiz(zes)`}
           icon={Award}
-          tone="purple"
+          tone="neutral"
         />
         <StatCard
           title="Coding Streak"
           value={`${stats.codingStreak ?? 0} Days`}
-          subtitle={`${stats.learningHours ?? 0} hrs total study time`}
+          subtitle={`${stats.learningHours ?? 0} hrs study time`}
           icon={Flame}
           tone="amber"
         />
       </section>
 
       <div className="dashboard-grid">
-        <section className="card col-span-8">
+        {/* Continue Learning & My Courses */}
+        <section className="card col-span-6">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <div>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-                Weekly Learning Progress
-              </h3>
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                Study hours calculated from your completed lessons & quizzes
-              </p>
-            </div>
-            <Link to="/analytics" className="btn btn-ghost btn-sm">
-              Full Analytics <ArrowRight size={14} />
+            <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Continue Learning</h2>
+            <Link to="/courses" className="btn btn-ghost btn-sm">
+              Explore Courses <ArrowRight size={14} />
             </Link>
           </div>
-          <div style={{ width: '100%', height: 240 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyActivity}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis dataKey="day" stroke="#64748b" fontSize={12} />
-                <YAxis stroke="#64748b" fontSize={12} unit="h" />
-                <Tooltip
-                  contentStyle={{ borderRadius: 10, border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-md)' }}
-                />
-                <Bar dataKey="hours" name="Study Hours" fill="#2563eb" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        <section className="card col-span-4">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Clock size={17} color="var(--primary-600)" /> Recent Activities
-            </h3>
-          </div>
-          {recentActivities.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              No activity yet. Enroll in a course or complete your first lesson!
-            </p>
+          {courseProgress.length === 0 ? (
+            <EmptyState
+              icon={Compass}
+              title="No enrolled courses yet"
+              description="Enroll in a programming path like Java, Python, or MERN Stack to track your progress here."
+              action={
+                <Link to="/courses" className="btn btn-primary btn-sm">
+                  Browse Courses
+                </Link>
+              }
+            />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {recentActivities.slice(0, 5).map((act) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {courseProgress.slice(0, 3).map((cp) => (
                 <div
-                  key={act.id}
+                  key={cp.courseId}
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    padding: '0.65rem 0.75rem',
+                    padding: '0.9rem',
                     borderRadius: 'var(--radius-sm)',
-                    background: 'var(--bg-subtle)',
-                    border: '1px solid var(--border-color)',
+                    border: '1px solid var(--border)',
+                    background: 'var(--bg-main)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.65rem',
                   }}
                 >
-                  <span style={{ fontSize: '0.83rem', color: 'var(--text-primary)', fontWeight: 500 }}>
-                    {act.text}
-                  </span>
-                  <span className="badge badge-amber" style={{ flexShrink: 0 }}>
-                    {new Date(act.date).toLocaleDateString()}
-                  </span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.94rem' }}>{cp.title}</span>
+                    <Link to={`/courses/${cp.courseSlug || cp.courseId}`} className="btn btn-secondary btn-sm">
+                      Resume <ArrowRight size={13} />
+                    </Link>
+                  </div>
+                  <ProgressBar
+                    label="Course Progress"
+                    sublabel={`${cp.completedLessons} / ${cp.totalLessons} lessons`}
+                    value={cp.percentage}
+                    size="md"
+                  />
                 </div>
               ))}
             </div>
           )}
         </section>
 
+        {/* Recommended Next Steps & Roadmap */}
         <section className="card col-span-6">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-              Recommended Next Lessons
-            </h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Recommended Next Steps</h2>
             <Link to="/roadmap" className="btn btn-ghost btn-sm">
-              View Roadmap <ArrowRight size={14} />
+              Learning Roadmap <ArrowRight size={14} />
             </Link>
           </div>
           {recommendedNextLessons.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              Enroll in a course to unlock personalized next-lesson recommendations.
-            </p>
+            <EmptyState
+              icon={BookOpen}
+              title="No upcoming lessons queued"
+              description="Enroll in a course to unlock your personalized next-lesson recommendations."
+            />
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {recommendedNextLessons.map((item) => (
                 <div
                   key={item.lessonId}
@@ -204,18 +193,15 @@ export default function Dashboard() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '0.7rem 0.9rem',
+                    gap: '0.75rem',
+                    padding: '0.72rem 0.85rem',
                     borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-color)',
+                    border: '1px solid var(--border)',
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-navy)' }}>
-                      {item.title}
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                      {item.courseTitle}
-                    </div>
+                    <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{item.title}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{item.courseTitle}</div>
                   </div>
                   <Link to={`/lessons/${item.slug || item.lessonId}`} className="btn btn-primary btn-sm">
                     Start
@@ -226,64 +212,84 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section className="card col-span-6">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-              Continue Learning
-            </h3>
-            <Link to="/courses" className="btn btn-ghost btn-sm">
-              Browse Courses <ArrowRight size={14} />
+        {/* Weekly Learning Progress Chart */}
+        <section className="card col-span-8">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Weekly Learning Progress</h2>
+              <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Study hours logged over the past 7 days
+              </p>
+            </div>
+            <Link to="/analytics" className="btn btn-ghost btn-sm">
+              Full Analytics <ArrowRight size={14} />
             </Link>
           </div>
-          {courseProgress.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              You haven't enrolled in any courses yet. Visit My Courses to get started!
+          <div style={{ width: '100%', height: 230 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyActivity}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <XAxis dataKey="day" stroke="#64748b" fontSize={12} />
+                <YAxis stroke="#64748b" fontSize={12} unit="h" />
+                <Tooltip
+                  contentStyle={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: 'var(--shadow-md)' }}
+                />
+                <Bar dataKey="hours" name="Study Hours" fill="#2563eb" radius={[5, 5, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        {/* Recent Activity */}
+        <section className="card col-span-4">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: '0.9rem' }}>
+            <Clock size={16} color="var(--primary)" />
+            <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Recent Activity</h2>
+          </div>
+          {recentActivities.length === 0 ? (
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', margin: 0 }}>
+              No recent activity yet. Start a lesson or quiz to see your timeline!
             </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              {courseProgress.slice(0, 3).map((cp) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              {recentActivities.slice(0, 5).map((act) => (
                 <div
-                  key={cp.courseId}
+                  key={act.id}
                   style={{
-                    padding: '0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-color)',
-                    background: 'var(--bg-subtle)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    padding: '0.58rem 0.7rem',
+                    borderRadius: 'var(--radius-xs)',
+                    background: 'var(--bg-main)',
+                    border: '1px solid var(--border)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--text-navy)' }}>{cp.title}</span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary-700)' }}>
-                      {cp.percentage}% ({cp.completedLessons}/{cp.totalLessons})
-                    </span>
-                  </div>
-                  <div className="progress-track" style={{ marginBottom: '0.6rem' }}>
-                    <div className="progress-fill" style={{ width: `${cp.percentage}%` }} />
-                  </div>
-                  <Link to={`/courses/${cp.courseSlug || cp.courseId}`} className="btn btn-primary btn-sm">
-                    Open Course
-                  </Link>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>{act.text}</span>
+                  <span className="badge badge-neutral" style={{ flexShrink: 0 }}>
+                    {new Date(act.date).toLocaleDateString()}
+                  </span>
                 </div>
               ))}
             </div>
           )}
         </section>
 
+        {/* Quiz Performance */}
         <section className="card col-span-6">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-              Quiz Performance
-            </h3>
+            <h2 style={{ margin: 0, fontSize: '1.02rem' }}>Quiz Performance</h2>
             <Link to="/quiz" className="btn btn-ghost btn-sm">
               Take Quiz <ArrowRight size={14} />
             </Link>
           </div>
           {quizResults.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              No quizzes taken yet. Generate or take a quiz to see your score history!
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', margin: 0 }}>
+              No quizzes completed yet. Test your knowledge to track quiz scores.
             </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
               {quizResults.slice(0, 4).map((q) => (
                 <div
                   key={q._id}
@@ -291,16 +297,16 @@ export default function Dashboard() {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-color)',
+                    padding: '0.62rem 0.8rem',
+                    borderRadius: 'var(--radius-xs)',
+                    border: '1px solid var(--border)',
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-navy)' }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.86rem' }}>
                       {q.language} — {q.topic}
                     </div>
-                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                       {q.difficulty} · {new Date(q.createdAt).toLocaleDateString()}
                     </div>
                   </div>
@@ -313,23 +319,22 @@ export default function Dashboard() {
           )}
         </section>
 
+        {/* Strengths & Weaknesses */}
         <section className="card col-span-6">
-          <h3 style={{ margin: '0 0 0.9rem', fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-            Strengths & Weaknesses
-          </h3>
+          <h2 style={{ margin: '0 0 0.9rem', fontSize: '1.02rem' }}>Topic Mastery</h2>
           {strongTopics.length === 0 && weakTopics.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              Complete quizzes to automatically identify your strong topics and areas to improve.
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', margin: 0 }}>
+              Complete quizzes to see your strong topics and areas that need more practice.
             </p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--success-600)', marginBottom: '0.5rem' }}>
-                  <TrendingUp size={16} /> Strong Topics
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, fontSize: '0.82rem', color: 'var(--success)', marginBottom: '0.45rem' }}>
+                  <TrendingUp size={15} /> Strong Topics
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                   {strongTopics.map((t) => (
-                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--success-50)', borderRadius: 8 }}>
+                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', padding: '0.42rem 0.6rem', background: 'var(--success-bg)', border: '1px solid var(--success-border)', borderRadius: 6 }}>
                       <span>{t.topic}</span>
                       <strong>{t.score}%</strong>
                     </div>
@@ -337,12 +342,12 @@ export default function Dashboard() {
                 </div>
               </div>
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--warning-600)', marginBottom: '0.5rem' }}>
-                  <AlertCircle size={16} /> Needs Practice
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600, fontSize: '0.82rem', color: '#b45309', marginBottom: '0.45rem' }}>
+                  <AlertCircle size={15} /> Needs Practice
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                   {weakTopics.map((t) => (
-                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--warning-50)', borderRadius: 8 }}>
+                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', padding: '0.42rem 0.6rem', background: 'var(--warning-bg)', border: '1px solid var(--warning-border)', borderRadius: 6 }}>
                       <span>{t.topic}</span>
                       <strong>{t.score}%</strong>
                     </div>
@@ -353,24 +358,6 @@ export default function Dashboard() {
           )}
         </section>
       </div>
-
-      <section className="performance-strip">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>AI Learning Recommendation</div>
-            <div style={{ fontSize: '0.88rem', opacity: 0.9, marginTop: 2 }}>
-              Ask the CodePath AI Mentor for personalized explanations, debugging help, and next steps.
-            </div>
-          </div>
-          <Link
-            to="/ai-mentor"
-            className="btn btn-sm"
-            style={{ background: '#ffffff', color: 'var(--primary-700)' }}
-          >
-            Open AI Mentor <ArrowRight size={15} />
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

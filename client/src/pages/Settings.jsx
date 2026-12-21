@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Save, CheckCircle2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Save, CheckCircle2, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import PageHeader from '../components/PageHeader';
 
 export default function Settings() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, logout } = useAuth();
+  const navigate = useNavigate();
   const [name, setName] = useState(user?.name || '');
   const [goal, setGoal] = useState(user?.goal || '');
   const [skillLevel, setSkillLevel] = useState(user?.skillLevel || 'Beginner');
@@ -26,18 +29,22 @@ export default function Settings() {
     }
   };
 
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 680 }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>Account Settings</h2>
-          <p>Update your student profile, skill level, and learning goals.</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Settings"
+        subtitle="Manage your student profile, learning preferences, and session."
+      />
 
       <form className="card" onSubmit={handleSubmit}>
+        <h2 style={{ margin: '0 0 1rem', fontSize: '1.05rem' }}>Student Profile</h2>
         {error && (
-          <div role="alert" style={{ background: 'var(--danger-50)', color: 'var(--danger-600)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.86rem' }}>
+          <div role="alert" style={{ background: 'var(--error-bg)', color: 'var(--error)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem' }}>
             {error}
           </div>
         )}
@@ -62,7 +69,7 @@ export default function Settings() {
             className="form-input"
             value={user?.email || ''}
             disabled
-            style={{ background: 'var(--bg-subtle)' }}
+            style={{ background: 'var(--bg-main)' }}
           />
         </div>
 
@@ -94,15 +101,27 @@ export default function Settings() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <button type="submit" className="btn btn-primary" disabled={saving}>
-            <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
+            <Save size={15} /> {saving ? 'Saving...' : 'Save Changes'}
           </button>
           {saved && (
-            <span role="status" style={{ color: 'var(--success-600)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.9rem' }}>
+            <span role="status" style={{ color: 'var(--success)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.88rem' }}>
               <CheckCircle2 size={16} /> Profile saved!
             </span>
           )}
         </div>
       </form>
+
+      <section className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h2 style={{ margin: '0 0 0.25rem', fontSize: '1rem' }}>Session</h2>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            Sign out of your CodePath account on this device.
+          </p>
+        </div>
+        <button type="button" className="btn btn-secondary" onClick={handleLogout}>
+          <LogOut size={15} /> Logout
+        </button>
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Search,
   Bell,
@@ -14,14 +14,31 @@ import {
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
+const ROUTE_TITLES = [
+  { prefix: '/dashboard', title: 'Overview' },
+  { prefix: '/my-learning', title: 'My Learning' },
+  { prefix: '/courses', title: 'Courses' },
+  { prefix: '/roadmap', title: 'Learning Roadmap' },
+  { prefix: '/lessons', title: 'Lesson Reader' },
+  { prefix: '/quiz', title: 'Quiz Practice' },
+  { prefix: '/coding', title: 'Coding Practice' },
+  { prefix: '/ai-mentor', title: 'AI Mentor' },
+  { prefix: '/analytics', title: 'Analytics' },
+  { prefix: '/settings', title: 'Settings' },
+];
+
 export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [query, setQuery] = useState('');
   const [courses, setCourses] = useState([]);
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  const pageTitle =
+    ROUTE_TITLES.find((r) => location.pathname.startsWith(r.prefix))?.title || 'CodePath';
 
   useEffect(() => {
     api
@@ -63,15 +80,17 @@ export default function Navbar({ onMenuClick }) {
           onClick={onMenuClick}
           aria-label="Open navigation menu"
         >
-          <Menu size={20} />
+          <Menu size={19} />
         </button>
+
+        <span className="navbar-breadcrumb">{pageTitle}</span>
 
         <search className="search-box">
           <div className="search-input-wrap">
-            <Search size={16} color="#64748b" />
+            <Search size={15} color="var(--text-muted)" />
             <input
               type="search"
-              placeholder="Search courses, Java, Python, chapters..."
+              placeholder="Search courses or chapters..."
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -98,13 +117,13 @@ export default function Navbar({ onMenuClick }) {
                   >
                     <div>
                       <div style={{ fontWeight: 600 }}>{item.title}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{item.sub}</div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>{item.sub}</div>
                     </div>
                     <span className="badge badge-blue">{item.type}</span>
                   </div>
                 ))
               ) : (
-                <div style={{ padding: '0.75rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                <div style={{ padding: '0.7rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                   No matching courses found.
                 </div>
               )}
@@ -125,23 +144,23 @@ export default function Navbar({ onMenuClick }) {
               setShowProfile(false);
             }}
           >
-            <Bell size={18} />
+            <Bell size={17} />
             <span className="notif-dot" />
           </button>
 
           {showNotifs && (
-            <div className="dropdown-panel" style={{ width: 290 }}>
-              <div style={{ padding: '0.45rem 0.75rem', fontWeight: 700, fontSize: '0.88rem', borderBottom: '1px solid var(--border-color)' }}>
+            <div className="dropdown-panel" style={{ width: 280 }}>
+              <div style={{ padding: '0.45rem 0.65rem', fontWeight: 700, fontSize: '0.84rem', borderBottom: '1px solid var(--border)' }}>
                 Notifications
               </div>
-              <div style={{ padding: '0.5rem 0.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.45rem 0.5rem', fontSize: '0.82rem' }}>
-                  <CheckCircle2 size={16} color="var(--success-600)" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div style={{ padding: '0.4rem 0.2rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0.45rem', fontSize: '0.81rem' }}>
+                  <CheckCircle2 size={15} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>Current coding streak: {user?.streak || 0} day(s).</span>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.45rem 0.5rem', fontSize: '0.82rem' }}>
-                  <CheckCircle2 size={16} color="var(--primary-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>Your progress is synced with CodePath database.</span>
+                <div style={{ display: 'flex', gap: '0.5rem', padding: '0.4rem 0.45rem', fontSize: '0.81rem' }}>
+                  <CheckCircle2 size={15} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span>Progress synced with CodePath database.</span>
                 </div>
               </div>
             </div>
@@ -161,16 +180,16 @@ export default function Navbar({ onMenuClick }) {
             <div className="avatar-circle">{initials}</div>
             <div className="profile-meta">
               <div className="profile-name">{user?.name || 'Student'}</div>
-              <div className="profile-role">{user?.skillLevel || 'Beginner'} Student</div>
+              <div className="profile-role">{user?.skillLevel || 'Beginner'}</div>
             </div>
-            <ChevronDown size={15} color="#64748b" />
+            <ChevronDown size={14} color="var(--text-secondary)" />
           </button>
 
           {showProfile && (
             <div className="dropdown-panel">
-              <div style={{ padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border-color)', marginBottom: '0.25rem' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{user?.name}</div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{user?.email}</div>
+              <div style={{ padding: '0.45rem 0.65rem', borderBottom: '1px solid var(--border)', marginBottom: '0.2rem' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.85rem' }}>{user?.name}</div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{user?.email}</div>
               </div>
               <button
                 type="button"
@@ -180,7 +199,7 @@ export default function Navbar({ onMenuClick }) {
                   navigate('/settings');
                 }}
               >
-                <User size={16} /> Profile & Settings
+                <User size={15} /> Profile & Settings
               </button>
               <button
                 type="button"
@@ -190,7 +209,7 @@ export default function Navbar({ onMenuClick }) {
                   navigate('/analytics');
                 }}
               >
-                <BarChart3 size={16} /> Progress Analytics
+                <BarChart3 size={15} /> Analytics
               </button>
               <button
                 type="button"
@@ -200,7 +219,7 @@ export default function Navbar({ onMenuClick }) {
                   navigate('/settings');
                 }}
               >
-                <Settings size={16} /> Preferences
+                <Settings size={15} /> Preferences
               </button>
               <button
                 type="button"
@@ -210,7 +229,7 @@ export default function Navbar({ onMenuClick }) {
                   navigate('/login');
                 }}
               >
-                <LogOut size={16} /> Logout
+                <LogOut size={15} /> Logout
               </button>
             </div>
           )}

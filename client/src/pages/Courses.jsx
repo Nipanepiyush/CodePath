@@ -1,18 +1,26 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Compass } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import CourseCard from '../components/CourseCard';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
-export default function Courses() {
+export default function Courses({ defaultTab = 'all' }) {
   const { enrollInCourse } = useAuth();
   const [courses, setCourses] = useState([]);
   const [enrolledMap, setEnrolledMap] = useState(new Map());
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('All');
   const [difficulty, setDifficulty] = useState('All');
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useState(defaultTab);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setTab(defaultTab);
+  }, [defaultTab]);
 
   const loadData = async () => {
     try {
@@ -37,6 +45,11 @@ export default function Courses() {
     loadData();
   }, []);
 
+  const categories = useMemo(() => {
+    const set = new Set(courses.map((c) => c.category).filter(Boolean));
+    return ['All', ...Array.from(set)];
+  }, [courses]);
+
   const handleEnroll = async (courseIdentifier) => {
     try {
       await enrollInCourse(courseIdentifier);
@@ -50,28 +63,27 @@ export default function Courses() {
     return courses.filter((c) => {
       const isEnrolled = enrolledMap.has(String(c._id));
       const matchesTab = tab === 'all' || isEnrolled;
+      const matchesCat = category === 'All' || c.category === category;
       const matchesDiff = difficulty === 'All' || c.difficulty === difficulty;
       const matchesSearch =
         !search.trim() ||
         c.title.toLowerCase().includes(search.toLowerCase()) ||
         c.description.toLowerCase().includes(search.toLowerCase());
-      return matchesTab && matchesDiff && matchesSearch;
+      return matchesTab && matchesCat && matchesDiff && matchesSearch;
     });
-  }, [courses, enrolledMap, search, difficulty, tab]);
+  }, [courses, enrolledMap, search, category, difficulty, tab]);
 
-  if (loading) return <div className="card">Loading courses from database...</div>;
+  if (loading) return <LoadingSkeleton rows={4} height={110} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>Programming Courses</h2>
-          <p>Structured paths from C and Python to Data Structures and MERN Stack.</p>
-        </div>
-      </div>
+      <PageHeader
+        title={tab === 'enrolled' ? 'My Learning' : 'Explore Courses'}
+        subtitle="Structured programming paths from fundamentals to full-stack engineering."
+      />
 
       {error && (
-        <div role="alert" className="card" style={{ color: 'var(--danger-600)' }}>
+        <div role="alert" className="card" style={{ color: 'var(--error)', background: 'var(--error-bg)', borderColor: 'var(--error-border)' }}>
           {error}
         </div>
       )}
@@ -94,21 +106,35 @@ export default function Courses() {
           </button>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div className="search-input-wrap" style={{ minWidth: 220 }}>
-            <Search size={16} color="#64748b" />
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="search-input-wrap" style={{ minWidth: 210 }}>
+            <Search size={15} color="var(--text-muted)" />
             <input
               type="search"
-              placeholder="Filter courses..."
+              placeholder="Search courses..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              aria-label="Filter courses"
+              aria-label="Search courses"
             />
           </div>
 
           <select
             className="form-select"
-            style={{ width: 'auto', minHeight: 38, padding: '0.35rem 0.75rem' }}
+            style={{ width: 'auto', minHeight: 36, padding: '0.3rem 0.7rem', fontSize: '0.84rem' }}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter by category"
+          >
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat === 'All' ? 'All Categories' : cat}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="form-select"
+            style={{ width: 'auto', minHeight: 36, padding: '0.3rem 0.7rem', fontSize: '0.84rem' }}
             value={difficulty}
             onChange={(e) => setDifficulty(e.target.value)}
             aria-label="Filter by difficulty"
@@ -121,20 +147,39 @@ export default function Courses() {
         </div>
       </div>
 
-      <div className="courses-grid">
-        {filtered.map((course) => {
-          const enInfo = enrolledMap.get(String(course._id));
-          return (
-            <CourseCard
-              key={course._id}
-              course={course}
-              isEnrolled={Boolean(enInfo)}
-              completedCount={enInfo?.completedLessons || 0}
-              onEnroll={handleEnroll}
-            />
-          );
-        })}
-      </div>
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={Compass}
+          title="No matching courses"
+          description={
+            tab === 'enrolled'
+              ? 'You have not enrolled in any courses matching these filters yet.'
+              : 'Try adjusting your search or filter criteria.'
+          }
+          action={
+            tab === 'enrolled' ? (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setTab('all')}>
+                Browse All Courses
+              </button>
+            ) : null
+          }
+        />
+      ) : (
+        <div className="courses-grid">
+          {filtered.map((course) => {
+            const enInfo = enrolledMap.get(String(course._id));
+            return (
+              <CourseCard
+                key={course._id}
+                course={course}
+                isEnrolled={Boolean(enInfo)}
+                completedCount={enInfo?.completedLessons || 0}
+                onEnroll={handleEnroll}
+              />
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

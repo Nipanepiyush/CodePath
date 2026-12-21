@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Lock, Unlock, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import PageHeader from '../components/PageHeader';
+import { ProgressBar } from '../components/ProgressBar';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 
 export default function LearningRoadmap() {
   const { completedLessonIds } = useAuth();
@@ -30,6 +33,9 @@ export default function LearningRoadmap() {
   }, [selectedCourseSlug]);
 
   const completedSet = new Set(completedLessonIds.map(String));
+  const totalLessons = lessons.length;
+  const completedCount = lessons.filter((l) => completedSet.has(String(l._id))).length;
+  const overallPct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
   const isChapterDone = (chapter) => {
     const chLessons = lessons.filter((l) => l.chapterSlug === chapter.slug);
@@ -42,31 +48,40 @@ export default function LearningRoadmap() {
     return prereq ? isChapterDone(prereq) : true;
   };
 
-  if (loading) return <div className="card">Loading roadmap...</div>;
+  if (loading) return <LoadingSkeleton rows={4} height={96} />;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>Learning Roadmap</h2>
-          <p>Follow a structured, prerequisite-based path from fundamentals to mastery.</p>
-        </div>
-        <select
-          className="form-select"
-          style={{ width: 'auto', minWidth: 220 }}
-          value={selectedCourseSlug}
-          onChange={(e) => setSelectedCourseSlug(e.target.value)}
-          aria-label="Select course roadmap"
-        >
-          {courses.map((c) => (
-            <option key={c._id} value={c.slug}>
-              {c.title} Roadmap
-            </option>
-          ))}
-        </select>
+      <PageHeader
+        title="Learning Roadmap"
+        subtitle="Follow a prerequisite-based sequence from core syntax to mastery."
+        actions={
+          <select
+            className="form-select"
+            style={{ width: 'auto', minWidth: 220 }}
+            value={selectedCourseSlug}
+            onChange={(e) => setSelectedCourseSlug(e.target.value)}
+            aria-label="Select course roadmap"
+          >
+            {courses.map((c) => (
+              <option key={c._id} value={c.slug}>
+                {c.title} Roadmap
+              </option>
+            ))}
+          </select>
+        }
+      />
+
+      <div className="card">
+        <ProgressBar
+          label={`${courseDetail?.title || ''} Roadmap Progress`}
+          sublabel={`${completedCount} of ${totalLessons} lessons completed`}
+          value={overallPct}
+          size="lg"
+        />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
         {(courseDetail?.chapters || []).map((chapter, idx) => {
           const done = isChapterDone(chapter);
           const unlocked = isChapterUnlocked(chapter);
@@ -77,32 +92,30 @@ export default function LearningRoadmap() {
               key={chapter.slug}
               className="card"
               style={{
-                borderLeft: `4px solid ${done ? 'var(--success-600)' : unlocked ? 'var(--primary-600)' : 'var(--border-strong)'}`,
-                opacity: unlocked ? 1 : 0.8,
+                borderLeft: `3px solid ${done ? 'var(--success)' : unlocked ? 'var(--primary)' : 'var(--border-strong)'}`,
+                opacity: unlocked ? 1 : 0.85,
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
                   <div
                     style={{
-                      width: 34,
-                      height: 34,
+                      width: 30,
+                      height: 30,
                       borderRadius: '50%',
-                      background: done ? 'var(--success-600)' : unlocked ? 'var(--primary-600)' : '#94a3b8',
+                      background: done ? 'var(--success)' : unlocked ? 'var(--primary)' : 'var(--text-muted)',
                       color: '#fff',
                       display: 'grid',
                       placeItems: 'center',
                       fontWeight: 700,
-                      fontSize: '0.9rem',
+                      fontSize: '0.82rem',
                     }}
                   >
                     {idx + 1}
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-                      {chapter.title}
-                    </h3>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    <h2 style={{ margin: 0, fontSize: '1rem' }}>{chapter.title}</h2>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
                       {chapter.prerequisiteSlug ? 'Requires previous chapter completion' : 'Starting module'}
                     </span>
                   </div>
@@ -111,21 +124,21 @@ export default function LearningRoadmap() {
                 <span className={`badge ${done ? 'badge-green' : unlocked ? 'badge-blue' : 'badge-amber'}`}>
                   {done ? (
                     <>
-                      <CheckCircle2 size={14} /> Completed
+                      <CheckCircle2 size={13} /> Completed
                     </>
                   ) : unlocked ? (
                     <>
-                      <Unlock size={14} /> Unlocked
+                      <Unlock size={13} /> Unlocked
                     </>
                   ) : (
                     <>
-                      <Lock size={14} /> Prerequisite Pending
+                      <Lock size={13} /> Prerequisite Pending
                     </>
                   )}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {chLessons.map((lesson) => {
                   const lessonDone = completedSet.has(String(lesson._id));
                   return (
@@ -135,21 +148,18 @@ export default function LearningRoadmap() {
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        padding: '0.65rem 0.85rem',
-                        borderRadius: 'var(--radius-sm)',
-                        background: 'var(--bg-subtle)',
-                        border: '1px solid var(--border-color)',
+                        padding: '0.6rem 0.8rem',
+                        borderRadius: 'var(--radius-xs)',
+                        background: 'var(--bg-main)',
+                        border: '1px solid var(--border)',
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <CheckCircle2
-                          size={16}
-                          color={lessonDone ? 'var(--success-600)' : '#cbd5e1'}
-                        />
-                        <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>{lesson.title}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                        <CheckCircle2 size={15} color={lessonDone ? 'var(--success)' : 'var(--text-muted)'} />
+                        <span style={{ fontWeight: 500, fontSize: '0.88rem' }}>{lesson.title}</span>
                       </div>
                       <Link to={`/lessons/${lesson.slug || lesson._id}`} className="btn btn-sm btn-ghost">
-                        {lessonDone ? 'Review' : 'Start'} <ArrowRight size={14} />
+                        {lessonDone ? 'Review' : 'Start'} <ArrowRight size={13} />
                       </Link>
                     </div>
                   );

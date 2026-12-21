@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Sparkles, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
 import api from '../services/api';
+import PageHeader from '../components/PageHeader';
+import { ProgressBar } from '../components/ProgressBar';
 
 export default function QuizPractice() {
   const navigate = useNavigate();
@@ -11,9 +13,10 @@ export default function QuizPractice() {
   const [difficulty, setDifficulty] = useState('Beginner');
   const [questionCount, setQuestionCount] = useState(5);
   const [questionType, setQuestionType] = useState('Mixed');
-  const [mode, setMode] = useState('ai');
+  const [mode, setMode] = useState('bank');
 
   const [activeQuiz, setActiveQuiz] = useState(null);
+  const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const [generating, setGenerating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -33,6 +36,7 @@ export default function QuizPractice() {
         mode,
       });
       setActiveQuiz(data.quiz);
+      setCurrentIdx(0);
       setAnswers({});
     } catch (err) {
       setError(err.message || 'Failed to generate quiz.');
@@ -60,33 +64,36 @@ export default function QuizPractice() {
     }
   };
 
+  const currentQuestion = activeQuiz?.questions?.[currentIdx];
+  const totalQuestions = activeQuiz?.questions?.length || 0;
+  const answeredCount = Object.keys(answers).length;
+  const progressPct = totalQuestions > 0 ? Math.round(((currentIdx + 1) / totalQuestions) * 100) : 0;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 920 }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>Quiz Generator</h2>
-          <p>Generate AI-powered quizzes or load curated practice questions from the backend.</p>
-        </div>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 880 }}>
+      <PageHeader
+        title="Quiz Practice"
+        subtitle="Generate AI-powered quizzes or practice from the curated question bank."
+      />
 
       {error && (
-        <div role="alert" className="card" style={{ background: 'var(--danger-50)', color: 'var(--danger-600)' }}>
+        <div role="alert" className="card" style={{ background: 'var(--error-bg)', borderColor: 'var(--error-border)', color: 'var(--error)' }}>
           {error}
         </div>
       )}
 
       {!activeQuiz ? (
         <form className="card" onSubmit={handleGenerate}>
-          <h3 style={{ margin: '0 0 1rem', fontSize: '1.08rem', color: 'var(--text-navy)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Sparkles size={18} color="var(--primary-600)" /> Configure Your Quiz
-          </h3>
+          <h2 style={{ margin: '0 0 1rem', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles size={17} color="var(--primary)" /> Configure Your Quiz
+          </h2>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
             <div className="form-field">
               <label htmlFor="quiz-mode">Question Source</label>
               <select id="quiz-mode" className="form-select" value={mode} onChange={(e) => setMode(e.target.value)}>
-                <option value="ai">AI Generated (Requires AI_API_KEY)</option>
                 <option value="bank">Curated Question Bank</option>
+                <option value="ai">AI Generated (Requires AI_API_KEY)</option>
               </select>
             </div>
 
@@ -148,43 +155,55 @@ export default function QuizPractice() {
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={generating}>
-            <Sparkles size={16} /> {generating ? 'Generating Quiz...' : 'Start Quiz'}
+            <Sparkles size={15} /> {generating ? 'Generating Quiz...' : 'Start Quiz'}
           </button>
         </form>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div>
-              <strong>{activeQuiz.language}</strong> · {activeQuiz.topic} ({activeQuiz.difficulty})
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
+                {activeQuiz.language} · {activeQuiz.topic} ({activeQuiz.difficulty})
+              </div>
+              <span className="badge badge-blue">
+                {answeredCount} of {totalQuestions} answered
+              </span>
             </div>
-            <span className="badge badge-blue">
-              Answered {Object.keys(answers).length} / {activeQuiz.questions.length}
-            </span>
+            <ProgressBar
+              label={`Question ${currentIdx + 1} of ${totalQuestions}`}
+              value={progressPct}
+              size="sm"
+              showMilestones={false}
+            />
           </div>
 
-          {activeQuiz.questions.map((q, idx) => (
-            <div key={idx} className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                <span className="badge badge-purple">{q.type}</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Question {idx + 1}</span>
+          {currentQuestion && (
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+                <span className="badge badge-neutral">{currentQuestion.type}</span>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  Question {currentIdx + 1}
+                </span>
               </div>
-              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontWeight: 600, fontSize: '0.98rem', color: 'var(--text-navy)', margin: '0 0 0.85rem' }}>
-                {q.question}
+
+              <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontWeight: 600, fontSize: '1rem', margin: '0 0 1rem' }}>
+                {currentQuestion.question}
               </pre>
+
               <div style={{ display: 'grid', gap: '0.55rem' }}>
-                {q.options.map((opt, oIdx) => {
-                  const selected = answers[idx] === oIdx;
+                {currentQuestion.options.map((opt, oIdx) => {
+                  const selected = answers[currentIdx] === oIdx;
                   return (
                     <button
                       key={oIdx}
                       type="button"
-                      onClick={() => setAnswers((prev) => ({ ...prev, [idx]: oIdx }))}
+                      onClick={() => setAnswers((prev) => ({ ...prev, [currentIdx]: oIdx }))}
                       style={{
                         textAlign: 'left',
-                        padding: '0.7rem 0.9rem',
+                        padding: '0.75rem 0.95rem',
                         borderRadius: 'var(--radius-sm)',
-                        border: selected ? '2px solid var(--primary-600)' : '1px solid var(--border-color)',
-                        background: selected ? 'var(--primary-50)' : '#ffffff',
+                        border: selected ? '2px solid var(--primary)' : '1px solid var(--border)',
+                        background: selected ? 'var(--primary-light)' : '#ffffff',
                         fontWeight: selected ? 600 : 400,
                         cursor: 'pointer',
                       }}
@@ -195,15 +214,36 @@ export default function QuizPractice() {
                 })}
               </div>
             </div>
-          ))}
+          )}
 
-          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => setActiveQuiz(null)}>
-              Cancel
-            </button>
-            <button type="button" className="btn btn-primary" onClick={handleSubmitQuiz} disabled={submitting}>
-              <CheckCircle2 size={16} /> {submitting ? 'Submitting...' : 'Submit Quiz'} <ArrowRight size={16} />
-            </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={currentIdx === 0}
+                onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+              >
+                <ArrowLeft size={14} /> Previous
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={currentIdx >= totalQuestions - 1}
+                onClick={() => setCurrentIdx((i) => Math.min(totalQuestions - 1, i + 1))}
+              >
+                Next <ArrowRight size={14} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.55rem' }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setActiveQuiz(null)}>
+                Exit Quiz
+              </button>
+              <button type="button" className="btn btn-primary" onClick={handleSubmitQuiz} disabled={submitting}>
+                <CheckCircle2 size={15} /> {submitting ? 'Submitting...' : 'Submit Quiz'}
+              </button>
+            </div>
           </div>
         </div>
       )}

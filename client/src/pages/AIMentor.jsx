@@ -1,27 +1,71 @@
 import { useEffect, useState } from 'react';
-import { Bot, Send, Sparkles, User, AlertTriangle } from 'lucide-react';
+import { Bot, Send, Sparkles, User, AlertTriangle, Plus, Copy, Check } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import PageHeader from '../components/PageHeader';
 
 const QUICK_PROMPTS = [
-  'Explain Java OOP concepts in simple words',
+  'Explain Java loops',
+  'What is an array?',
   'Explain this code line by line: for (int i=0; i<5; i++)',
-  'Why do I get NullPointerException in Java?',
-  'What should I learn next based on my progress?',
+  'Help me understand NullPointerException',
 ];
+
+function MessageContent({ text }) {
+  const [copiedIdx, setCopiedIdx] = useState(null);
+  const parts = text.split(/```([\s\S]*?)```/g);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      {parts.map((part, idx) => {
+        if (idx % 2 === 1) {
+          const code = part.replace(/^[a-z]+\n/i, '');
+          return (
+            <div key={idx} style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  navigator.clipboard?.writeText(code);
+                  setCopiedIdx(idx);
+                  setTimeout(() => setCopiedIdx(null), 1500);
+                }}
+                style={{
+                  position: 'absolute',
+                  right: 6,
+                  top: 6,
+                  color: '#e2e8f0',
+                  background: 'rgba(255,255,255,0.1)',
+                }}
+              >
+                {copiedIdx === idx ? <Check size={13} /> : <Copy size={13} />}
+              </button>
+              <pre className="code-block" style={{ margin: 0 }}>{code}</pre>
+            </div>
+          );
+        }
+        return (
+          <span key={idx} style={{ whiteSpace: 'pre-wrap' }}>
+            {part}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function AIMentor() {
   const { user } = useAuth();
+  const initialGreeting = {
+    id: 'm-1',
+    sender: 'ai',
+    text: `Hi ${user?.name || 'Student'}! I'm your CodePath AI Mentor. Ask me to explain concepts simply, walk through code line by line, debug errors, or suggest what to learn next.`,
+  };
+
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [aiConfigured, setAiConfigured] = useState(true);
-  const [messages, setMessages] = useState([
-    {
-      id: 'm-1',
-      sender: 'ai',
-      text: `Hi ${user?.name || 'Student'}! I'm your CodePath AI Mentor. Ask me to explain concepts simply, walk through code line by line, debug errors, or suggest what to learn next.`,
-    },
-  ]);
+  const [messages, setMessages] = useState([initialGreeting]);
 
   useEffect(() => {
     api
@@ -65,27 +109,36 @@ export default function AIMentor() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: 960 }}>
-      <div className="welcome-banner" style={{ marginBottom: 0 }}>
-        <div>
-          <h2>AI Mentor</h2>
-          <p>24/7 programming tutor for clear explanations, debugging help, and next steps.</p>
-        </div>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: 920 }}>
+      <PageHeader
+        title="AI Mentor"
+        subtitle="Ask programming questions, debug errors, or request line-by-line explanations."
+        actions={
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => setMessages([initialGreeting])}
+          >
+            <Plus size={14} /> New Conversation
+          </button>
+        }
+      />
 
       {!aiConfigured && (
         <div
           role="status"
           className="card"
           style={{
-            background: 'var(--warning-50)',
-            color: 'var(--warning-600)',
+            background: 'var(--warning-bg)',
+            borderColor: 'var(--warning-border)',
+            color: '#b45309',
             display: 'flex',
             alignItems: 'center',
             gap: '0.65rem',
+            fontSize: '0.86rem',
           }}
         >
-          <AlertTriangle size={18} />
+          <AlertTriangle size={17} />
           <span>
             AI provider is not configured on the backend yet. Set <code>AI_API_KEY</code> and{' '}
             <code>AI_MODEL</code> in <code>server/.env</code> to enable live AI responses.
@@ -93,7 +146,7 @@ export default function AIMentor() {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
         {QUICK_PROMPTS.map((qp) => (
           <button
             key={qp}
@@ -102,57 +155,56 @@ export default function AIMentor() {
             onClick={() => sendPrompt(qp)}
             disabled={sending}
           >
-            <Sparkles size={14} color="var(--primary-600)" /> {qp}
+            <Sparkles size={13} color="var(--primary)" /> {qp}
           </button>
         ))}
       </div>
 
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 420 }}>
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 430 }}>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.85rem', overflowY: 'auto', maxHeight: 460, paddingRight: 4 }}>
           {messages.map((m) => (
             <div
               key={m.id}
               style={{
                 display: 'flex',
-                gap: '0.75rem',
+                gap: '0.7rem',
                 alignItems: 'flex-start',
                 flexDirection: m.sender === 'user' ? 'row-reverse' : 'row',
               }}
             >
               <div
                 style={{
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   borderRadius: '50%',
-                  background: m.sender === 'ai' ? 'var(--primary-600)' : 'var(--text-navy)',
+                  background: m.sender === 'ai' ? 'var(--primary)' : 'var(--text-primary)',
                   color: '#fff',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
                 }}
               >
-                {m.sender === 'ai' ? <Bot size={18} /> : <User size={18} />}
+                {m.sender === 'ai' ? <Bot size={16} /> : <User size={16} />}
               </div>
               <div
                 style={{
                   maxWidth: '78%',
-                  padding: '0.85rem 1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: m.sender === 'ai' ? 'var(--bg-subtle)' : 'var(--primary-600)',
+                  padding: '0.8rem 0.95rem',
+                  borderRadius: 'var(--radius-sm)',
+                  background: m.sender === 'ai' ? 'var(--bg-main)' : 'var(--primary)',
                   color: m.sender === 'ai' ? 'var(--text-primary)' : '#ffffff',
-                  border: m.sender === 'ai' ? '1px solid var(--border-color)' : 'none',
-                  whiteSpace: 'pre-wrap',
-                  fontSize: '0.92rem',
+                  border: m.sender === 'ai' ? '1px solid var(--border)' : 'none',
+                  fontSize: '0.9rem',
                   lineHeight: 1.55,
                 }}
               >
-                {m.text}
+                <MessageContent text={m.text} />
               </div>
             </div>
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '0.65rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.9rem' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '0.85rem' }}>
           <input
             type="text"
             className="form-input"
@@ -162,7 +214,7 @@ export default function AIMentor() {
             aria-label="Ask AI Mentor"
           />
           <button type="submit" className="btn btn-primary" disabled={sending}>
-            <Send size={16} /> {sending ? 'Thinking...' : 'Send'}
+            <Send size={15} /> {sending ? 'Thinking...' : 'Send'}
           </button>
         </form>
       </section>

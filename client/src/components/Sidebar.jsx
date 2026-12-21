@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   BookOpen,
+  Compass,
   Map,
   Sparkles,
   Code2,
@@ -14,23 +15,26 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/courses', label: 'My Courses', icon: BookOpen },
+const LEARN_NAV = [
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/my-learning', label: 'My Learning', icon: BookOpen },
+  { to: '/courses', label: 'Explore Courses', icon: Compass },
   { to: '/roadmap', label: 'Learning Roadmap', icon: Map },
+];
+
+const PRACTICE_NAV = [
   { to: '/quiz', label: 'Quiz Practice', icon: Sparkles },
   { to: '/coding', label: 'Coding Practice', icon: Code2 },
   { to: '/ai-mentor', label: 'AI Mentor', icon: Bot },
-  { to: '/analytics', label: 'Progress Analytics', icon: BarChart3 },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
   const { logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 
@@ -43,13 +47,13 @@ export default function Sidebar({ isOpen, onClose }) {
       />
       <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Primary Sidebar">
         <div className="sidebar-header">
-          <NavLink to="/dashboard" className="brand-link" onClick={onClose}>
-            <div className="brand-icon">
-              <GraduationCap size={22} />
+          <NavLink to="/" className="brand-link" onClick={onClose}>
+            <div className="brand-mark">
+              <GraduationCap size={19} />
             </div>
-            <div className="brand-text">
-              <h1>CodePath</h1>
-              <span>Learn smarter. Code better.</span>
+            <div>
+              <span className="brand-name">CodePath</span>
+              <span className="brand-tagline">Learning Platform</span>
             </div>
           </NavLink>
           <button
@@ -57,29 +61,52 @@ export default function Sidebar({ isOpen, onClose }) {
             className="mobile-menu-btn"
             onClick={onClose}
             aria-label="Close navigation menu"
-            style={{ background: 'rgba(255,255,255,0.15)', color: '#fff', border: 'none' }}
           >
             <X size={18} />
           </button>
         </div>
 
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <div className="sidebar-section-label">Learning</div>
+          {LEARN_NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               onClick={onClose}
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             >
-              <Icon size={18} />
+              <Icon size={17} />
               <span>{label}</span>
             </NavLink>
           ))}
+
+          <div className="sidebar-section-label">Practice & AI</div>
+          {PRACTICE_NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+
+          <div className="sidebar-section-label">Account</div>
+          <NavLink
+            to="/settings"
+            onClick={onClose}
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+          >
+            <Settings size={17} />
+            <span>Settings</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
           <button type="button" className="nav-item" onClick={handleLogout}>
-            <LogOut size={18} />
+            <LogOut size={17} />
             <span>Logout</span>
           </button>
         </div>
