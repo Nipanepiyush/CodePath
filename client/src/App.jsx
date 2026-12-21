@@ -1,0 +1,48 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+import Courses from './pages/Courses';
+import CourseDetails from './pages/CourseDetails';
+import LearningRoadmap from './pages/LearningRoadmap';
+import LessonDetails from './pages/LessonDetails';
+import QuizPractice from './pages/QuizPractice';
+import QuizResult from './pages/QuizResult';
+import CodingPractice from './pages/CodingPractice';
+import AIMentor from './pages/AIMentor';
+import Analytics from './pages/Analytics';
+import Settings from './pages/Settings';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/courses" element={<Courses />} />
+              <Route path="/courses/:id" element={<CourseDetails />} />
+              <Route path="/roadmap" element={<LearningRoadmap />} />
+              <Route path="/lessons/:id" element={<LessonDetails />} />
+              <Route path="/quiz" element={<QuizPractice />} />
+              <Route path="/quiz/result" element={<QuizResult />} />
+              <Route path="/coding" element={<CodingPractice />} />
+              <Route path="/ai-mentor" element={<AIMentor />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
+          </Route>
+
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
