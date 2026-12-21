@@ -18,6 +18,18 @@ const lessonSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    topic: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Topic',
+      default: null,
+      index: true,
+    },
+    subtopic: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Subtopic',
+      default: null,
+    },
+    levelNumber: { type: Number, default: 2, min: 1, max: 8 },
     chapterSlug: { type: String, required: true },
     chapterTitle: { type: String, required: true },
     order: { type: Number, required: true },
@@ -31,6 +43,47 @@ const lessonSchema = new mongoose.Schema(
     keyPoints: [{ type: String }],
     practiceQuestions: [practiceQuestionSchema],
     duration: { type: String, default: '20 min' },
+
+    // 7-Section Lesson Content Engine
+    theory: {
+      definition: { type: String, default: '' },
+      importance: { type: String, default: '' },
+      realWorldApplications: [{ type: String }],
+      advantages: [{ type: String }],
+      limitations: [{ type: String }],
+      terminology: [{ term: String, meaning: String }],
+    },
+    conceptual: {
+      internalWorking: { type: String, default: '' },
+      stepByStep: [{ type: String }],
+      visualDiagram: { type: String, default: '' },
+      misconceptions: [{ type: String }],
+    },
+    syntaxDetails: {
+      parts: [{ token: String, role: String }],
+      commonMistakes: [{ type: String }],
+    },
+    practicalExamples: [
+      {
+        level: { type: String, enum: ['Basic', 'Intermediate', 'Advanced'] },
+        title: String,
+        code: String,
+        output: String,
+        lineByLine: [{ type: String }],
+      },
+    ],
+    commonErrors: [
+      {
+        errorTitle: String,
+        whyItOccurs: String,
+        howToDebug: String,
+        correctedCode: String,
+      },
+    ],
+    quickRevision: {
+      shortNotes: [{ type: String }],
+      interviewQuestions: [{ question: String, answer: String }],
+    },
   },
   { timestamps: true }
 );

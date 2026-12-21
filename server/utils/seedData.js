@@ -1,6 +1,7 @@
 import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import { CodingProblem } from '../models/CodingProblem.js';
+import { seedCurriculumEngine } from './curriculumSeed.js';
 
 const COURSES_SEED = [
   {
@@ -365,5 +366,6 @@ export async function seedDatabase() {
     await CodingProblem.findOneAndUpdate({ slug: p.slug }, p, { upsert: true, new: true });
   }
 
+  await seedCurriculumEngine();
   console.log('Database seed verified (courses, lessons, coding problems).');
 }

@@ -3,6 +3,7 @@ import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import Progress from '../models/Progress.js';
 import { createAndDeliverNotification } from '../services/notificationService.js';
+import { recalculateTopicMastery } from '../services/masteryService.js';
 
 async function findCourse(idOrSlug) {
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -62,6 +63,10 @@ export async function completeLesson(req, res, next) {
       course: lesson.course._id,
       lesson: lesson._id,
     });
+
+    if (lesson.topic) {
+      await recalculateTopicMastery(req.user._id, lesson.topic);
+    }
 
     req.user.learningHours = Number(((req.user.learningHours || 0) + 0.5).toFixed(1));
     req.user.lastActiveDate = new Date();

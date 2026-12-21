@@ -19,6 +19,11 @@ import Analytics from './pages/Analytics';
 import Profile from './pages/Profile';
 import Notifications from './pages/Notifications';
 import Settings from './pages/Settings';
+import MCQPractice from './pages/MCQPractice';
+import Bookmarks from './pages/Bookmarks';
+import Revision from './pages/Revision';
+import MasteryDashboard from './pages/MasteryDashboard';
+import TopicDetails from './pages/TopicDetails';
 
 export default function App() {
   return (
@@ -46,6 +51,11 @@ export default function App() {
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/notifications" element={<Notifications />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/mcq-practice" element={<MCQPractice />} />
+                <Route path="/bookmarks" element={<Bookmarks />} />
+                <Route path="/revision" element={<Revision />} />
+                <Route path="/mastery" element={<MasteryDashboard />} />
+                <Route path="/topics/:slug" element={<TopicDetails />} />
               </Route>
             </Route>
 

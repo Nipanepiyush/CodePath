@@ -67,12 +67,17 @@ Return ONLY a valid JSON array of objects, each with:
   }));
 }
 
-export async function askAiMentor({ message, studentLevel = 'Beginner' }) {
+export async function askAiMentor({ message, studentLevel = 'Beginner', weakTopics = [] }) {
   if (!isAiConfigured()) {
     const err = new Error('AI Mentor is not configured. Please set AI_API_KEY and AI_MODEL in server/.env.');
     err.statusCode = 503;
     throw err;
   }
+
+  const weakContext =
+    weakTopics.length > 0
+      ? `The student currently needs extra practice in: ${weakTopics.join(', ')}.`
+      : '';
 
   const client = getClient();
   const response = await client.post('/chat/completions', {
@@ -82,7 +87,12 @@ export async function askAiMentor({ message, studentLevel = 'Beginner' }) {
     messages: [
       {
         role: 'system',
-        content: `You are CodePath AI Mentor, a friendly programming tutor for ${studentLevel} students. Explain concepts in simple English, walk through code line by line when asked, help debug errors, give short examples, and suggest what to learn next.`,
+        content: `You are CodePath AI Tutor, a friendly programming instructor for ${studentLevel} students.
+- Explain concepts in simple, beginner-friendly English without assuming prior jargon.
+- Explain code line by line when asked.
+- If the student asks for a HINT on a problem or quiz, give a guiding hint and ask a reflective question instead of immediately giving away the full solution.
+- Explain wrong answers clearly and recommend next practice topics.
+${weakContext}`,
       },
       { role: 'user', content: message },
     ],

@@ -14,6 +14,8 @@ import {
   GraduationCap,
   Bell,
   User,
+  Award,
+  CheckSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -25,9 +27,11 @@ const LEARN_NAV = [
 ];
 
 const PRACTICE_NAV = [
+  { to: '/mcq-practice', label: 'MCQ Question Bank', icon: CheckSquare },
   { to: '/quiz', label: 'Quiz Practice', icon: Sparkles },
-  { to: '/coding', label: 'Coding Practice', icon: Code2 },
-  { to: '/ai-mentor', label: 'AI Mentor', icon: Bot },
+  { to: '/coding', label: 'Coding Puzzles', icon: Code2 },
+  { to: '/mastery', label: 'Mastery & Levels', icon: Award },
+  { to: '/ai-mentor', label: 'AI Tutor', icon: Bot },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
 ];
 

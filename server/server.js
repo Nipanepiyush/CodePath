@@ -23,6 +23,8 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import codingRoutes from './routes/codingRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import questionRoutes from './routes/questionRoutes.js';
+import learningRoutes from './routes/learningRoutes.js';
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -72,6 +74,8 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/coding', codingRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/learning', learningRoutes);
 
 // Error handling
 app.use(notFound);
