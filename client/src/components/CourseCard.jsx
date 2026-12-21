@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
 
-export default function CourseCard({ course, isEnrolled, completedCount = 0, onToggleEnroll }) {
-  const totalLessons = course.chapters.reduce((acc, ch) => acc + ch.lessons.length, 0);
+export default function CourseCard({ course, isEnrolled, completedCount = 0, onEnroll }) {
+  const courseIdentifier = course.slug || course._id || course.id;
+  const totalLessons = course.lessonCount ?? (course.chapters?.length || 0);
   const progress = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
   const difficultyBadge =
@@ -33,7 +34,7 @@ export default function CourseCard({ course, isEnrolled, completedCount = 0, onT
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <BookOpen size={14} /> {course.chapters.length} chapters · {totalLessons} lessons
+            <BookOpen size={14} /> {course.chapters?.length || 0} chapters · {totalLessons} lessons
           </span>
           {isEnrolled && <span style={{ fontWeight: 600, color: 'var(--primary-700)' }}>{progress}%</span>}
         </div>
@@ -45,14 +46,15 @@ export default function CourseCard({ course, isEnrolled, completedCount = 0, onT
         )}
 
         <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem' }}>
-          <Link to={`/courses/${course.id}`} className="btn btn-primary btn-sm" style={{ flex: 1 }}>
+          <Link to={`/courses/${courseIdentifier}`} className="btn btn-primary btn-sm" style={{ flex: 1 }}>
             {isEnrolled ? 'Continue' : 'View Course'} <ArrowRight size={15} />
           </Link>
-          {onToggleEnroll && (
+          {onEnroll && (
             <button
               type="button"
               className={`btn btn-sm ${isEnrolled ? 'btn-secondary' : 'btn-ghost'}`}
-              onClick={() => onToggleEnroll(course.id, course.title)}
+              disabled={isEnrolled}
+              onClick={() => onEnroll(courseIdentifier)}
             >
               {isEnrolled ? (
                 <>

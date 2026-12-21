@@ -1,18 +1,55 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
-import { COURSES } from '../data/mockData';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import CourseCard from '../components/CourseCard';
 
 export default function Courses() {
-  const { user, toggleEnroll } = useAuth();
+  const { enrollInCourse } = useAuth();
+  const [courses, setCourses] = useState([]);
+  const [enrolledMap, setEnrolledMap] = useState(new Map());
   const [search, setSearch] = useState('');
   const [difficulty, setDifficulty] = useState('All');
   const [tab, setTab] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadData = async () => {
+    try {
+      const [coursesRes, enrolledRes] = await Promise.all([
+        api.get('/courses'),
+        api.get('/courses/enrolled/me'),
+      ]);
+      setCourses(coursesRes.data.courses || []);
+      const map = new Map();
+      for (const item of enrolledRes.data.enrolledCourses || []) {
+        map.set(String(item.course._id), item);
+      }
+      setEnrolledMap(map);
+    } catch (err) {
+      setError(err.message || 'Failed to load courses.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleEnroll = async (courseIdentifier) => {
+    try {
+      await enrollInCourse(courseIdentifier);
+      await loadData();
+    } catch (err) {
+      setError(err.message || 'Could not enroll in course.');
+    }
+  };
 
   const filtered = useMemo(() => {
-    return COURSES.filter((c) => {
-      const matchesTab = tab === 'all' || user?.enrolledCourses?.includes(c.id);
+    return courses.filter((c) => {
+      const isEnrolled = enrolledMap.has(String(c._id));
+      const matchesTab = tab === 'all' || isEnrolled;
       const matchesDiff = difficulty === 'All' || c.difficulty === difficulty;
       const matchesSearch =
         !search.trim() ||
@@ -20,7 +57,9 @@ export default function Courses() {
         c.description.toLowerCase().includes(search.toLowerCase());
       return matchesTab && matchesDiff && matchesSearch;
     });
-  }, [search, difficulty, tab, user]);
+  }, [courses, enrolledMap, search, difficulty, tab]);
+
+  if (loading) return <div className="card">Loading courses from database...</div>;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -31,6 +70,12 @@ export default function Courses() {
         </div>
       </div>
 
+      {error && (
+        <div role="alert" className="card" style={{ color: 'var(--danger-600)' }}>
+          {error}
+        </div>
+      )}
+
       <div className="card" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button
@@ -38,14 +83,14 @@ export default function Courses() {
             className={`btn btn-sm ${tab === 'all' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setTab('all')}
           >
-            All Courses ({COURSES.length})
+            All Courses ({courses.length})
           </button>
           <button
             type="button"
             className={`btn btn-sm ${tab === 'enrolled' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setTab('enrolled')}
           >
-            My Enrolled ({user?.enrolledCourses?.length || 0})
+            My Enrolled ({enrolledMap.size})
           </button>
         </div>
 
@@ -78,15 +123,14 @@ export default function Courses() {
 
       <div className="courses-grid">
         {filtered.map((course) => {
-          const allLessons = course.chapters.flatMap((ch) => ch.lessons);
-          const completedCount = allLessons.filter((l) => user?.completedLessons?.includes(l.id)).length;
+          const enInfo = enrolledMap.get(String(course._id));
           return (
             <CourseCard
-              key={course.id}
+              key={course._id}
               course={course}
-              isEnrolled={user?.enrolledCourses?.includes(course.id)}
-              completedCount={completedCount}
-              onToggleEnroll={toggleEnroll}
+              isEnrolled={Boolean(enInfo)}
+              completedCount={enInfo?.completedLessons || 0}
+              onEnroll={handleEnroll}
             />
           );
         })}

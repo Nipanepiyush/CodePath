@@ -9,6 +9,7 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [skillLevel, setSkillLevel] = useState('Beginner');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -21,9 +22,13 @@ export default function Register() {
       setError('Password must be at least 6 characters.');
       return;
     }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     setLoading(true);
     try {
-      await register({ name, email, password, skillLevel });
+      await register({ name, email, password, confirmPassword, skillLevel });
       navigate('/dashboard');
     } catch (err) {
       setError(err.message || 'Registration failed.');
@@ -173,6 +178,22 @@ export default function Register() {
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="reg-confirm-password">Confirm password</label>
+            <input
+              id="reg-confirm-password"
+              name="confirmPassword"
+              type={showPassword ? 'text' : 'password'}
+              className="form-input"
+              placeholder="Re-enter your password"
+              autoComplete="new-password"
+              minLength={6}
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+            />
           </div>
 
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>

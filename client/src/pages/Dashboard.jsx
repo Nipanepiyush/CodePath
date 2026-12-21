@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
@@ -19,34 +20,57 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import StatCard from '../components/StatCard';
-import { COURSES, WEEKLY_ACTIVITY_DATA, TOPIC_MASTERY_DATA } from '../data/mockData';
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const enrolledList = COURSES.filter((c) => user?.enrolledCourses?.includes(c.id));
-  const completedLessons = user?.completedLessons || [];
-  const quizResults = user?.quizResults || [];
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await api.get('/dashboard');
+        if (active) setData(res.data);
+      } catch (err) {
+        if (active) setError(err.message || 'Failed to load dashboard.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const avgQuizScore =
-    quizResults.length > 0
-      ? Math.round(quizResults.reduce((acc, q) => acc + q.score, 0) / quizResults.length)
-      : 0;
+  if (loading) {
+    return <div className="card">Loading your dashboard...</div>;
+  }
 
-  const javaCourse = COURSES.find((c) => c.id === 'java');
-  const roadmapPreview = javaCourse ? javaCourse.chapters.slice(0, 4) : [];
+  if (error) {
+    return (
+      <div className="card" role="alert" style={{ color: 'var(--danger-600)' }}>
+        {error}
+      </div>
+    );
+  }
 
-  const strongTopics = TOPIC_MASTERY_DATA.filter((t) => t.score >= 80);
-  const weakTopics = TOPIC_MASTERY_DATA.filter((t) => t.score < 75);
+  const stats = data || {};
+  const weeklyActivity = stats.weeklyActivity || [];
+  const recentActivities = stats.recentActivities || [];
+  const courseProgress = stats.courseProgress || [];
+  const recommendedNextLessons = stats.recommendedNextLessons || [];
+  const quizResults = stats.quizResults || [];
+  const strongTopics = stats.strongTopics || [];
+  const weakTopics = stats.weakTopics || [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Welcome Banner */}
       <section className="welcome-banner">
         <div>
-          <h2>Welcome back, Student!</h2>
+          <h2>Welcome back, {stats.studentName || 'Student'}!</h2>
           <p>Continue your programming journey and achieve your learning goals.</p>
         </div>
         <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
@@ -59,41 +83,38 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 4 Statistics Cards */}
       <section className="stats-grid" aria-label="Learning Statistics">
         <StatCard
           title="Courses Enrolled"
-          value={enrolledList.length}
-          subtitle={`${COURSES.length} total courses available`}
+          value={stats.coursesEnrolled ?? 0}
+          subtitle="Active enrollments"
           icon={BookOpen}
           tone="blue"
         />
         <StatCard
           title="Lessons Completed"
-          value={completedLessons.length}
-          subtitle="Keep building momentum"
+          value={stats.lessonsCompleted ?? 0}
+          subtitle="Saved in your progress"
           icon={CheckCircle2}
           tone="green"
         />
         <StatCard
           title="Average Quiz Score"
-          value={`${avgQuizScore}%`}
-          subtitle={`Across ${quizResults.length} completed quizzes`}
+          value={`${stats.averageQuizScore ?? 0}%`}
+          subtitle={`Across ${quizResults.length} completed quiz(zes)`}
           icon={Award}
           tone="purple"
         />
         <StatCard
           title="Coding Streak"
-          value={`${user?.streak || 1} Days`}
-          subtitle={`${user?.learningHours || 0} hrs total study time`}
+          value={`${stats.codingStreak ?? 0} Days`}
+          subtitle={`${stats.learningHours ?? 0} hrs total study time`}
           icon={Flame}
           tone="amber"
         />
       </section>
 
-      {/* Main Dashboard Grid */}
       <div className="dashboard-grid">
-        {/* Weekly Learning Progress Chart */}
         <section className="card col-span-8">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <div>
@@ -101,7 +122,7 @@ export default function Dashboard() {
                 Weekly Learning Progress
               </h3>
               <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                Study hours logged over the past 7 days
+                Study hours calculated from your completed lessons & quizzes
               </p>
             </div>
             <Link to="/analytics" className="btn btn-ghost btn-sm">
@@ -110,7 +131,7 @@ export default function Dashboard() {
           </div>
           <div style={{ width: '100%', height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={WEEKLY_ACTIVITY_DATA}>
+              <BarChart data={weeklyActivity}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="day" stroke="#64748b" fontSize={12} />
                 <YAxis stroke="#64748b" fontSize={12} unit="h" />
@@ -123,55 +144,62 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* Recent Activities */}
         <section className="card col-span-4">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
             <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Clock size={17} color="var(--primary-600)" /> Recent Activities
             </h3>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            {(user?.recentActivities || []).slice(0, 5).map((act) => (
-              <div
-                key={act.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.6rem',
-                  padding: '0.65rem 0.75rem',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-color)',
-                }}
-              >
-                <span style={{ fontSize: '0.83rem', color: 'var(--text-primary)', fontWeight: 500 }}>
-                  {act.text}
-                </span>
-                <span className="badge badge-amber" style={{ flexShrink: 0 }}>
-                  {act.time}
-                </span>
-              </div>
-            ))}
-          </div>
+          {recentActivities.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              No activity yet. Enroll in a course or complete your first lesson!
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {recentActivities.slice(0, 5).map((act) => (
+                <div
+                  key={act.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    padding: '0.65rem 0.75rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-subtle)',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  <span style={{ fontSize: '0.83rem', color: 'var(--text-primary)', fontWeight: 500 }}>
+                    {act.text}
+                  </span>
+                  <span className="badge badge-amber" style={{ flexShrink: 0 }}>
+                    {new Date(act.date).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* My Learning Roadmap */}
         <section className="card col-span-6">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
             <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
-              My Learning Roadmap (Java)
+              Recommended Next Lessons
             </h3>
             <Link to="/roadmap" className="btn btn-ghost btn-sm">
-              View All <ArrowRight size={14} />
+              View Roadmap <ArrowRight size={14} />
             </Link>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            {roadmapPreview.map((ch, index) => {
-              const chDone = ch.lessons.every((l) => completedLessons.includes(l.id));
-              return (
+          {recommendedNextLessons.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              Enroll in a course to unlock personalized next-lesson recommendations.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {recommendedNextLessons.map((item) => (
                 <div
-                  key={ch.id}
+                  key={item.lessonId}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -179,44 +207,25 @@ export default function Dashboard() {
                     padding: '0.7rem 0.9rem',
                     borderRadius: 'var(--radius-sm)',
                     border: '1px solid var(--border-color)',
-                    background: chDone ? 'var(--primary-50)' : '#ffffff',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                    <span
-                      style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: '50%',
-                        background: chDone ? 'var(--success-600)' : 'var(--primary-600)',
-                        color: '#fff',
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        display: 'grid',
-                        placeItems: 'center',
-                      }}
-                    >
-                      {index + 1}
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-navy)' }}>
-                        {ch.title}
-                      </div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                        {ch.lessons.length} lesson{ch.lessons.length > 1 ? 's' : ''}
-                      </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-navy)' }}>
+                      {item.title}
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {item.courseTitle}
                     </div>
                   </div>
-                  <span className={`badge ${chDone ? 'badge-green' : 'badge-blue'}`}>
-                    {chDone ? 'Completed' : 'In Progress'}
-                  </span>
+                  <Link to={`/lessons/${item.slug || item.lessonId}`} className="btn btn-primary btn-sm">
+                    Start
+                  </Link>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* Continue Learning */}
         <section className="card col-span-6">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
             <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
@@ -226,15 +235,15 @@ export default function Dashboard() {
               Browse Courses <ArrowRight size={14} />
             </Link>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            {enrolledList.slice(0, 3).map((course) => {
-              const allLessons = course.chapters.flatMap((ch) => ch.lessons);
-              const done = allLessons.filter((l) => completedLessons.includes(l.id)).length;
-              const pct = allLessons.length ? Math.round((done / allLessons.length) * 100) : 0;
-              const nextLesson = allLessons.find((l) => !completedLessons.includes(l.id)) || allLessons[0];
-              return (
+          {courseProgress.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              You haven't enrolled in any courses yet. Visit My Courses to get started!
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {courseProgress.slice(0, 3).map((cp) => (
                 <div
-                  key={course.id}
+                  key={cp.courseId}
                   style={{
                     padding: '0.85rem',
                     borderRadius: 'var(--radius-md)',
@@ -243,27 +252,23 @@ export default function Dashboard() {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                    <span style={{ fontWeight: 700, color: 'var(--text-navy)' }}>{course.title}</span>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary-700)' }}>{pct}%</span>
+                    <span style={{ fontWeight: 700, color: 'var(--text-navy)' }}>{cp.title}</span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary-700)' }}>
+                      {cp.percentage}% ({cp.completedLessons}/{cp.totalLessons})
+                    </span>
                   </div>
                   <div className="progress-track" style={{ marginBottom: '0.6rem' }}>
-                    <div className="progress-fill" style={{ width: `${pct}%` }} />
+                    <div className="progress-fill" style={{ width: `${cp.percentage}%` }} />
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      Next: {nextLesson?.title}
-                    </span>
-                    <Link to={`/lessons/${nextLesson?.id}`} className="btn btn-primary btn-sm">
-                      Resume
-                    </Link>
-                  </div>
+                  <Link to={`/courses/${cp.courseSlug || cp.courseId}`} className="btn btn-primary btn-sm">
+                    Open Course
+                  </Link>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* Quiz Performance */}
         <section className="card col-span-6">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
             <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-navy)' }}>
@@ -275,13 +280,13 @@ export default function Dashboard() {
           </div>
           {quizResults.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              No quizzes taken yet. Generate an AI quiz to test your skills!
+              No quizzes taken yet. Generate or take a quiz to see your score history!
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
               {quizResults.slice(0, 4).map((q) => (
                 <div
-                  key={q.id}
+                  key={q._id}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -296,7 +301,7 @@ export default function Dashboard() {
                       {q.language} — {q.topic}
                     </div>
                     <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                      {q.difficulty} · {q.date}
+                      {q.difficulty} · {new Date(q.createdAt).toLocaleDateString()}
                     </div>
                   </div>
                   <span className={`badge ${q.score >= 80 ? 'badge-green' : 'badge-amber'}`}>
@@ -308,49 +313,53 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Strengths and Weaknesses */}
         <section className="card col-span-6">
           <h3 style={{ margin: '0 0 0.9rem', fontSize: '1.05rem', color: 'var(--text-navy)' }}>
             Strengths & Weaknesses
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--success-600)', marginBottom: '0.5rem' }}>
-                <TrendingUp size={16} /> Strong Topics
+          {strongTopics.length === 0 && weakTopics.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+              Complete quizzes to automatically identify your strong topics and areas to improve.
+            </p>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--success-600)', marginBottom: '0.5rem' }}>
+                  <TrendingUp size={16} /> Strong Topics
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {strongTopics.map((t) => (
+                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--success-50)', borderRadius: 8 }}>
+                      <span>{t.topic}</span>
+                      <strong>{t.score}%</strong>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                {strongTopics.map((t) => (
-                  <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--success-50)', borderRadius: 8 }}>
-                    <span>{t.topic}</span>
-                    <strong>{t.score}%</strong>
-                  </div>
-                ))}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--warning-600)', marginBottom: '0.5rem' }}>
+                  <AlertCircle size={16} /> Needs Practice
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {weakTopics.map((t) => (
+                    <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--warning-50)', borderRadius: 8 }}>
+                      <span>{t.topic}</span>
+                      <strong>{t.score}%</strong>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: '0.86rem', color: 'var(--warning-600)', marginBottom: '0.5rem' }}>
-                <AlertCircle size={16} /> Needs Practice
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                {weakTopics.map((t) => (
-                  <div key={t.topic} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', padding: '0.45rem 0.65rem', background: 'var(--warning-50)', borderRadius: 8 }}>
-                    <span>{t.topic}</span>
-                    <strong>{t.score}%</strong>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          )}
         </section>
       </div>
 
-      {/* Blue Performance Summary Strip (inspired by reference dashboard) */}
       <section className="performance-strip">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>AI Learning Recommendation</div>
             <div style={{ fontSize: '0.88rem', opacity: 0.9, marginTop: 2 }}>
-              Focus on <strong>DSA Trees</strong> and <strong>C Pointers</strong> next to boost your interview readiness.
+              Ask the CodePath AI Mentor for personalized explanations, debugging help, and next steps.
             </div>
           </div>
           <Link

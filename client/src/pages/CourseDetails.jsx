@@ -1,12 +1,36 @@
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Circle, BookOpen, Clock, Target } from 'lucide-react';
-import { COURSES } from '../data/mockData';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function CourseDetails() {
   const { id } = useParams();
-  const { user, toggleEnroll } = useAuth();
-  const course = COURSES.find((c) => c.id === id);
+  const { user, completedLessonIds, enrollInCourse } = useAuth();
+  const [course, setCourse] = useState(null);
+  const [lessons, setLessons] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [enrolling, setEnrolling] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await api.get(`/courses/${id}`);
+        if (active) {
+          setCourse(data.course);
+          setLessons(data.lessons || []);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) return <div className="card">Loading course details...</div>;
 
   if (!course) {
     return (
@@ -19,13 +43,19 @@ export default function CourseDetails() {
     );
   }
 
-  const isEnrolled = user?.enrolledCourses?.includes(course.id);
-  const completedLessons = user?.completedLessons || [];
-  const totalLessons = course.chapters.reduce((acc, ch) => acc + ch.lessons.length, 0);
-  const completedCount = course.chapters
-    .flatMap((ch) => ch.lessons)
-    .filter((l) => completedLessons.includes(l.id)).length;
-  const pct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+  const isEnrolled = (user?.enrolledCourses || []).some((cid) => String(cid) === String(course._id));
+  const completedSet = new Set(completedLessonIds.map(String));
+  const completedCount = lessons.filter((l) => completedSet.has(String(l._id))).length;
+  const pct = lessons.length > 0 ? Math.round((completedCount / lessons.length) * 100) : 0;
+
+  const handleEnroll = async () => {
+    setEnrolling(true);
+    try {
+      await enrollInCourse(course._id);
+    } finally {
+      setEnrolling(false);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -49,7 +79,7 @@ export default function CourseDetails() {
         <div style={{ minWidth: 220, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', fontWeight: 600 }}>
             <span>Course Progress</span>
-            <span>{pct}% ({completedCount}/{totalLessons})</span>
+            <span>{pct}% ({completedCount}/{lessons.length})</span>
           </div>
           <div className="progress-track">
             <div className="progress-fill" style={{ width: `${pct}%` }} />
@@ -57,9 +87,10 @@ export default function CourseDetails() {
           <button
             type="button"
             className={`btn ${isEnrolled ? 'btn-secondary' : 'btn-primary'}`}
-            onClick={() => toggleEnroll(course.id, course.title)}
+            disabled={isEnrolled || enrolling}
+            onClick={handleEnroll}
           >
-            {isEnrolled ? 'Enrolled (Click to Unenroll)' : 'Enroll in Course'}
+            {isEnrolled ? 'Enrolled' : enrolling ? 'Enrolling...' : 'Enroll in Course'}
           </button>
         </div>
       </section>
@@ -69,7 +100,7 @@ export default function CourseDetails() {
           <Target size={18} color="var(--primary-600)" /> Learning Objectives
         </h3>
         <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-          {course.objectives.map((obj, idx) => (
+          {(course.objectives || []).map((obj, idx) => (
             <li key={idx}>{obj}</li>
           ))}
         </ul>
@@ -80,51 +111,54 @@ export default function CourseDetails() {
           <BookOpen size={18} color="var(--primary-600)" /> Chapters & Lessons
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {course.chapters.map((ch, idx) => (
-            <div
-              key={ch.id}
-              style={{
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                overflow: 'hidden',
-              }}
-            >
-              <div style={{ background: 'var(--bg-subtle)', padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--text-navy)', borderBottom: '1px solid var(--border-color)' }}>
-                Chapter {idx + 1}: {ch.title}
+          {(course.chapters || []).map((ch, idx) => {
+            const chapterLessons = lessons.filter((l) => l.chapterSlug === ch.slug);
+            return (
+              <div
+                key={ch.slug}
+                style={{
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div style={{ background: 'var(--bg-subtle)', padding: '0.75rem 1rem', fontWeight: 700, color: 'var(--text-navy)', borderBottom: '1px solid var(--border-color)' }}>
+                  Chapter {idx + 1}: {ch.title}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {chapterLessons.map((lesson) => {
+                    const done = completedSet.has(String(lesson._id));
+                    return (
+                      <Link
+                        key={lesson._id}
+                        to={`/lessons/${lesson.slug || lesson._id}`}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '0.75rem 1rem',
+                          borderBottom: '1px solid var(--border-color)',
+                          background: '#ffffff',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          {done ? (
+                            <CheckCircle2 size={18} color="var(--success-600)" />
+                          ) : (
+                            <Circle size={18} color="var(--text-muted)" />
+                          )}
+                          <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{lesson.title}</span>
+                        </div>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Clock size={14} /> {lesson.duration}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {ch.lessons.map((lesson) => {
-                  const done = completedLessons.includes(lesson.id);
-                  return (
-                    <Link
-                      key={lesson.id}
-                      to={`/lessons/${lesson.id}`}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '0.75rem 1rem',
-                        borderBottom: '1px solid var(--border-color)',
-                        background: '#ffffff',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                        {done ? (
-                          <CheckCircle2 size={18} color="var(--success-600)" />
-                        ) : (
-                          <Circle size={18} color="var(--text-muted)" />
-                        )}
-                        <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{lesson.title}</span>
-                      </div>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Clock size={14} /> {lesson.duration}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
     </div>

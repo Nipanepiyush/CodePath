@@ -1,120 +1,112 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import api from '../services/api';
 import {
-  getStoredUser,
-  saveStoredUser,
   loginStudent,
   registerStudent,
   logoutStudent,
+  fetchCurrentUser,
+  updateStudentProfile,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => getStoredUser());
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [completedLessonIds, setCompletedLessonIds] = useState([]);
+  const [completedLessonSlugs, setCompletedLessonSlugs] = useState([]);
 
-  const updateUserState = (updater) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      saveStoredUser(next);
-      return next;
-    });
-  };
+  const refreshProgress = useCallback(async () => {
+    try {
+      const { data } = await api.get('/progress/me');
+      setCompletedLessonIds(data.completedLessonIds || []);
+      setCompletedLessonSlugs(data.completedLessonSlugs || []);
+    } catch {
+      setCompletedLessonIds([]);
+      setCompletedLessonSlugs([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const me = await fetchCurrentUser();
+        if (active) {
+          setUser(me);
+          await refreshProgress();
+        }
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshProgress]);
 
   const login = async (credentials) => {
     const loggedInUser = await loginStudent(credentials);
     setUser(loggedInUser);
+    await refreshProgress();
     return loggedInUser;
   };
 
   const register = async (payload) => {
     const createdUser = await registerStudent(payload);
     setUser(createdUser);
+    await refreshProgress();
     return createdUser;
   };
 
-  const logout = () => {
-    logoutStudent();
-    setUser(null);
+  const logout = async () => {
+    try {
+      await logoutStudent();
+    } finally {
+      setUser(null);
+      setCompletedLessonIds([]);
+      setCompletedLessonSlugs([]);
+    }
   };
 
-  const toggleEnroll = (courseId, courseTitle) => {
-    updateUserState((prev) => {
-      const exists = prev.enrolledCourses.includes(courseId);
-      const enrolledCourses = exists
-        ? prev.enrolledCourses.filter((id) => id !== courseId)
-        : [...prev.enrolledCourses, courseId];
-      const activity = {
-        id: `act-${Date.now()}`,
-        text: exists ? `Unenrolled from ${courseTitle}` : `Enrolled in ${courseTitle}`,
-        time: 'Just now',
-        type: 'course',
-      };
-      return {
-        ...prev,
-        enrolledCourses,
-        recentActivities: [activity, ...(prev.recentActivities || [])].slice(0, 8),
-      };
-    });
+  const updateProfile = async (updates) => {
+    const updated = await updateStudentProfile(updates);
+    setUser(updated);
+    return updated;
   };
 
-  const toggleLessonComplete = (lessonId, lessonTitle) => {
-    updateUserState((prev) => {
-      const exists = prev.completedLessons.includes(lessonId);
-      const completedLessons = exists
-        ? prev.completedLessons.filter((id) => id !== lessonId)
-        : [...prev.completedLessons, lessonId];
-      const activity = {
-        id: `act-${Date.now()}`,
-        text: exists ? `Marked "${lessonTitle}" incomplete` : `Completed "${lessonTitle}"`,
-        time: 'Just now',
-        type: 'lesson',
-      };
-      return {
-        ...prev,
-        completedLessons,
-        learningHours: exists ? prev.learningHours : Number((prev.learningHours + 0.5).toFixed(1)),
-        recentActivities: [activity, ...(prev.recentActivities || [])].slice(0, 8),
-      };
-    });
+  const enrollInCourse = async (courseId) => {
+    const { data } = await api.post(`/courses/${courseId}/enroll`);
+    const me = await fetchCurrentUser();
+    setUser(me);
+    return data;
   };
 
-  const addQuizResult = (result) => {
-    updateUserState((prev) => {
-      const activity = {
-        id: `act-${Date.now()}`,
-        text: `Scored ${result.score}% on ${result.language} (${result.topic}) Quiz`,
-        time: 'Just now',
-        type: 'quiz',
-      };
-      return {
-        ...prev,
-        quizResults: [result, ...(prev.quizResults || [])],
-        recentActivities: [activity, ...(prev.recentActivities || [])].slice(0, 8),
-      };
-    });
-  };
-
-  const recordActivity = (text, type = 'code') => {
-    updateUserState((prev) => ({
-      ...prev,
-      recentActivities: [{ id: `act-${Date.now()}`, text, time: 'Just now', type }, ...(prev.recentActivities || [])].slice(0, 8),
-    }));
+  const completeLesson = async (lessonId) => {
+    const { data } = await api.post(`/lessons/${lessonId}/complete`);
+    await refreshProgress();
+    const me = await fetchCurrentUser();
+    setUser(me);
+    return data;
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        loading,
         isAuthenticated: Boolean(user),
+        completedLessonIds,
+        completedLessonSlugs,
         login,
         register,
         logout,
-        updateUserState,
-        toggleEnroll,
-        toggleLessonComplete,
-        addQuizResult,
-        recordActivity,
+        updateProfile,
+        enrollInCourse,
+        completeLesson,
+        refreshProgress,
       }}
     >
       {children}

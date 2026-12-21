@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,15 +9,34 @@ import {
   Terminal,
   HelpCircle,
 } from 'lucide-react';
-import { getLessonById } from '../data/mockData';
+import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 export default function LessonDetails() {
   const { id } = useParams();
-  const { user, toggleLessonComplete } = useAuth();
-  const lesson = getLessonById(id);
+  const { completedLessonIds, completeLesson } = useAuth();
+  const [lesson, setLesson] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await api.get(`/lessons/${id}`);
+        if (active) setLesson(data.lesson);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) return <div className="card">Loading lesson...</div>;
 
   if (!lesson) {
     return (
@@ -30,10 +49,20 @@ export default function LessonDetails() {
     );
   }
 
-  const isCompleted = user?.completedLessons?.includes(id);
+  const isCompleted = completedLessonIds.some((lid) => String(lid) === String(lesson._id));
+
+  const handleComplete = async () => {
+    if (isCompleted) return;
+    setSaving(true);
+    try {
+      await completeLesson(lesson._id);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText(lesson.codeExample);
+    navigator.clipboard?.writeText(lesson.codeExample || '');
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -41,24 +70,25 @@ export default function LessonDetails() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 960 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <Link to={`/courses/${lesson.courseId}`} className="btn btn-ghost btn-sm">
-          <ArrowLeft size={16} /> Back to {lesson.courseTitle}
+        <Link to={`/courses/${lesson.course?.slug || lesson.course?._id || ''}`} className="btn btn-ghost btn-sm">
+          <ArrowLeft size={16} /> Back to {lesson.course?.title || 'Course'}
         </Link>
 
         <button
           type="button"
           className={`btn btn-sm ${isCompleted ? 'btn-secondary' : 'btn-primary'}`}
-          onClick={() => toggleLessonComplete(id, lesson.title)}
+          disabled={isCompleted || saving}
+          onClick={handleComplete}
         >
           <CheckCircle2 size={16} color={isCompleted ? 'var(--success-600)' : '#fff'} />
-          {isCompleted ? 'Completed' : 'Mark as Completed'}
+          {isCompleted ? 'Completed' : saving ? 'Saving...' : 'Mark as Completed'}
         </button>
       </div>
 
       <article className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <div>
           <span className="badge badge-blue" style={{ marginBottom: '0.5rem' }}>
-            {lesson.courseTitle} · {lesson.chapterTitle}
+            {lesson.course?.title} · {lesson.chapterTitle}
           </span>
           <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.55rem', color: 'var(--text-navy)' }}>
             {lesson.title}
@@ -103,7 +133,7 @@ export default function LessonDetails() {
         <section>
           <h3 style={{ margin: '0 0 0.5rem', fontSize: '1rem', color: 'var(--text-navy)' }}>Key Points</h3>
           <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.35rem', color: 'var(--text-secondary)' }}>
-            {lesson.keyPoints.map((pt, i) => (
+            {(lesson.keyPoints || []).map((pt, i) => (
               <li key={i}>{pt}</li>
             ))}
           </ul>
@@ -114,7 +144,7 @@ export default function LessonDetails() {
             <HelpCircle size={17} color="var(--primary-600)" /> Quick Practice Questions
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {lesson.practiceQuestions.map((pq, qIdx) => {
+            {(lesson.practiceQuestions || []).map((pq, qIdx) => {
               const chosen = selectedAnswers[qIdx];
               return (
                 <div key={qIdx} style={{ padding: '0.9rem', borderRadius: 'var(--radius-md)', background: 'var(--bg-subtle)', border: '1px solid var(--border-color)' }}>

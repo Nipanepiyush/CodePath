@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -12,34 +12,40 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { COURSES } from '../data/mockData';
+import api from '../services/api';
 
 export default function Navbar({ onMenuClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
+  const [courses, setCourses] = useState([]);
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+
+  useEffect(() => {
+    api
+      .get('/courses')
+      .then(({ data }) => setCourses(data.courses || []))
+      .catch(() => {});
+  }, []);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const results = [];
-    for (const course of COURSES) {
+    for (const course of courses) {
       if (course.title.toLowerCase().includes(q) || course.category.toLowerCase().includes(q)) {
-        results.push({ type: 'Course', title: course.title, sub: course.difficulty, to: `/courses/${course.id}` });
+        results.push({ type: 'Course', title: course.title, sub: course.difficulty, to: `/courses/${course.slug || course._id}` });
       }
-      for (const ch of course.chapters) {
-        for (const l of ch.lessons) {
-          if (l.title.toLowerCase().includes(q)) {
-            results.push({ type: 'Lesson', title: l.title, sub: course.title, to: `/lessons/${l.id}` });
-          }
+      for (const ch of course.chapters || []) {
+        if (ch.title.toLowerCase().includes(q)) {
+          results.push({ type: 'Chapter', title: ch.title, sub: course.title, to: `/courses/${course.slug || course._id}` });
         }
       }
     }
     return results.slice(0, 6);
-  }, [query]);
+  }, [query, courses]);
 
   const initials = (user?.name || 'ST')
     .split(' ')
@@ -65,7 +71,7 @@ export default function Navbar({ onMenuClick }) {
             <Search size={16} color="#64748b" />
             <input
               type="search"
-              placeholder="Search courses, Java, Python, lessons..."
+              placeholder="Search courses, Java, Python, chapters..."
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -73,7 +79,7 @@ export default function Navbar({ onMenuClick }) {
               }}
               onFocus={() => setShowSearch(true)}
               onBlur={() => setTimeout(() => setShowSearch(false), 180)}
-              aria-label="Search courses and lessons"
+              aria-label="Search courses and chapters"
             />
           </div>
 
@@ -99,7 +105,7 @@ export default function Navbar({ onMenuClick }) {
                 ))
               ) : (
                 <div style={{ padding: '0.75rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  No matching courses or lessons found.
+                  No matching courses found.
                 </div>
               )}
             </div>
@@ -131,11 +137,11 @@ export default function Navbar({ onMenuClick }) {
               <div style={{ padding: '0.5rem 0.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                 <div style={{ display: 'flex', gap: '0.5rem', padding: '0.45rem 0.5rem', fontSize: '0.82rem' }}>
                   <CheckCircle2 size={16} color="var(--success-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>You have a {user?.streak || 1}-day coding streak! Keep going.</span>
+                  <span>Current coding streak: {user?.streak || 0} day(s).</span>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem', padding: '0.45rem 0.5rem', fontSize: '0.82rem' }}>
                   <CheckCircle2 size={16} color="var(--primary-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>AI Quiz Generator is ready for Java & Python practice.</span>
+                  <span>Your progress is synced with CodePath database.</span>
                 </div>
               </div>
             </div>
@@ -199,8 +205,8 @@ export default function Navbar({ onMenuClick }) {
               <button
                 type="button"
                 className="dropdown-item danger"
-                onClick={() => {
-                  logout();
+                onClick={async () => {
+                  await logout();
                   navigate('/login');
                 }}
               >

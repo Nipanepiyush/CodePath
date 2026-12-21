@@ -1,89 +1,79 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
-import { QUIZ_BANK } from '../data/mockData';
-import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 export default function QuizPractice() {
   const navigate = useNavigate();
-  const { addQuizResult } = useAuth();
 
   const [language, setLanguage] = useState('Java');
   const [topic, setTopic] = useState('All Topics');
   const [difficulty, setDifficulty] = useState('Beginner');
   const [questionCount, setQuestionCount] = useState(5);
   const [questionType, setQuestionType] = useState('Mixed');
+  const [mode, setMode] = useState('ai');
 
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
   const [generating, setGenerating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleGenerate = (e) => {
+  const handleGenerate = async (e) => {
     e.preventDefault();
     setGenerating(true);
-
-    setTimeout(() => {
-      const pool = QUIZ_BANK.filter((q) => {
-        const langMatch = language === 'All' || q.language === language;
-        return langMatch;
-      });
-      const source = pool.length >= questionCount ? pool : QUIZ_BANK;
-      const selected = [];
-      for (let i = 0; i < questionCount; i++) {
-        selected.push({ ...source[i % source.length], instanceId: `${i}-${source[i % source.length].id}` });
-      }
-      setActiveQuiz({
+    setError('');
+    try {
+      const { data } = await api.post('/quizzes/generate', {
         language,
         topic,
         difficulty,
+        count: questionCount,
         questionType,
-        questions: selected,
+        mode,
       });
+      setActiveQuiz(data.quiz);
       setAnswers({});
+    } catch (err) {
+      setError(err.message || 'Failed to generate quiz.');
+    } finally {
       setGenerating(false);
-    }, 450);
+    }
   };
 
-  const handleSubmitQuiz = () => {
+  const handleSubmitQuiz = async () => {
     if (!activeQuiz) return;
-    let correct = 0;
-    const breakdown = activeQuiz.questions.map((q, idx) => {
-      const userAnswer = answers[idx];
-      const isCorrect = userAnswer === q.correctAnswer;
-      if (isCorrect) correct += 1;
-      return {
-        ...q,
-        userAnswer,
-        isCorrect,
-      };
-    });
-
-    const total = activeQuiz.questions.length;
-    const score = Math.round((correct / total) * 100);
-    const resultRecord = {
-      id: `qr-${Date.now()}`,
-      language: activeQuiz.language,
-      topic: activeQuiz.topic,
-      difficulty: activeQuiz.difficulty,
-      score,
-      total,
-      correct,
-      date: new Date().toISOString().slice(0, 10),
-      breakdown,
-    };
-
-    addQuizResult(resultRecord);
-    navigate('/quiz/result', { state: { result: resultRecord } });
+    setSubmitting(true);
+    setError('');
+    try {
+      const answerArray = activeQuiz.questions.map((_q, idx) =>
+        answers[idx] !== undefined ? answers[idx] : -1
+      );
+      const { data } = await api.post(`/quizzes/${activeQuiz._id}/submit`, {
+        answers: answerArray,
+      });
+      navigate('/quiz/result', { state: { result: data.result } });
+    } catch (err) {
+      setError(err.message || 'Failed to submit quiz.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: 920 }}>
       <div className="welcome-banner" style={{ marginBottom: 0 }}>
         <div>
-          <h2>AI Quiz Generator</h2>
-          <p>Generate tailored programming quizzes across multiple question types.</p>
+          <h2>Quiz Generator</h2>
+          <p>Generate AI-powered quizzes or load curated practice questions from the backend.</p>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="card" style={{ background: 'var(--danger-50)', color: 'var(--danger-600)' }}>
+          {error}
+        </div>
+      )}
 
       {!activeQuiz ? (
         <form className="card" onSubmit={handleGenerate}>
@@ -92,6 +82,14 @@ export default function QuizPractice() {
           </h3>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+            <div className="form-field">
+              <label htmlFor="quiz-mode">Question Source</label>
+              <select id="quiz-mode" className="form-select" value={mode} onChange={(e) => setMode(e.target.value)}>
+                <option value="ai">AI Generated (Requires AI_API_KEY)</option>
+                <option value="bank">Curated Question Bank</option>
+              </select>
+            </div>
+
             <div className="form-field">
               <label htmlFor="quiz-lang">Programming Language</label>
               <select id="quiz-lang" className="form-select" value={language} onChange={(e) => setLanguage(e.target.value)}>
@@ -150,7 +148,7 @@ export default function QuizPractice() {
           </div>
 
           <button type="submit" className="btn btn-primary" disabled={generating}>
-            <Sparkles size={16} /> {generating ? 'Generating AI Quiz...' : 'Generate Quiz'}
+            <Sparkles size={16} /> {generating ? 'Generating Quiz...' : 'Start Quiz'}
           </button>
         </form>
       ) : (
@@ -165,7 +163,7 @@ export default function QuizPractice() {
           </div>
 
           {activeQuiz.questions.map((q, idx) => (
-            <div key={q.instanceId} className="card">
+            <div key={idx} className="card">
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                 <span className="badge badge-purple">{q.type}</span>
                 <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Question {idx + 1}</span>
@@ -203,8 +201,8 @@ export default function QuizPractice() {
             <button type="button" className="btn btn-secondary" onClick={() => setActiveQuiz(null)}>
               Cancel
             </button>
-            <button type="button" className="btn btn-primary" onClick={handleSubmitQuiz}>
-              <CheckCircle2 size={16} /> Submit Quiz <ArrowRight size={16} />
+            <button type="button" className="btn btn-primary" onClick={handleSubmitQuiz} disabled={submitting}>
+              <CheckCircle2 size={16} /> {submitting ? 'Submitting...' : 'Submit Quiz'} <ArrowRight size={16} />
             </button>
           </div>
         </div>

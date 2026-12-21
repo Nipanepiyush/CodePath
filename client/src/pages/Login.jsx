@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { GraduationCap, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
@@ -21,17 +21,6 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      await login({ email: 'alex.student@codepath.dev', password: 'Password123!' });
-      navigate('/dashboard');
     } finally {
       setLoading(false);
     }
@@ -162,16 +151,6 @@ export default function Login() {
             {loading ? 'Signing in...' : 'Sign In'} <ArrowRight size={16} />
           </button>
         </form>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          style={{ width: '100%', marginTop: '0.75rem' }}
-          onClick={handleDemoLogin}
-          disabled={loading}
-        >
-          <Sparkles size={16} color="var(--primary-600)" /> Quick Demo Student Login
-        </button>
 
         <p style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
           New to CodePath?{' '}

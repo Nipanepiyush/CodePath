@@ -3,17 +3,27 @@ import { Save, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Settings() {
-  const { user, updateUserState } = useAuth();
+  const { user, updateProfile } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [goal, setGoal] = useState(user?.goal || '');
   const [skillLevel, setSkillLevel] = useState(user?.skillLevel || 'Beginner');
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    updateUserState({ name, goal, skillLevel });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    setSaving(true);
+    setError('');
+    try {
+      await updateProfile({ name, goal, skillLevel });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError(err.message || 'Failed to update profile.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -26,6 +36,12 @@ export default function Settings() {
       </div>
 
       <form className="card" onSubmit={handleSubmit}>
+        {error && (
+          <div role="alert" style={{ background: 'var(--danger-50)', color: 'var(--danger-600)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.86rem' }}>
+            {error}
+          </div>
+        )}
+
         <div className="form-field">
           <label htmlFor="settings-name">Full Name</label>
           <input
@@ -77,8 +93,8 @@ export default function Settings() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button type="submit" className="btn btn-primary">
-            <Save size={16} /> Save Changes
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            <Save size={16} /> {saving ? 'Saving...' : 'Save Changes'}
           </button>
           {saved && (
             <span role="status" style={{ color: 'var(--success-600)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.9rem' }}>

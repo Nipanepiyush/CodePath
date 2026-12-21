@@ -1,11 +1,24 @@
+import { useEffect, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { Award, CheckCircle2, XCircle, RotateCcw, ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 export default function QuizResult() {
   const location = useLocation();
-  const { user } = useAuth();
-  const result = location.state?.result || user?.quizResults?.[0];
+  const [result, setResult] = useState(location.state?.result || null);
+  const [loading, setLoading] = useState(!location.state?.result);
+
+  useEffect(() => {
+    if (result) return;
+    api
+      .get('/quizzes/results/me')
+      .then(({ data }) => {
+        if (data.results?.length) setResult(data.results[0]);
+      })
+      .finally(() => setLoading(false));
+  }, [result]);
+
+  if (loading) return <div className="card">Loading quiz results...</div>;
 
   if (!result) {
     return (
@@ -27,7 +40,7 @@ export default function QuizResult() {
               <Award size={18} /> Quiz Completed
             </div>
             <h2 style={{ margin: '0.25rem 0', fontSize: '1.75rem' }}>
-              Score: {result.score}% ({result.correct}/{result.total} Correct)
+              Score: {result.score}% ({result.correctAnswers}/{result.totalQuestions} Correct)
             </h2>
             <p style={{ margin: 0, opacity: 0.9, fontSize: '0.9rem' }}>
               {result.language} · {result.topic} · {result.difficulty}
@@ -65,10 +78,18 @@ export default function QuizResult() {
               </div>
               <p style={{ margin: '0 0 0.5rem', fontWeight: 600 }}>{item.question}</p>
               <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '0.4rem' }}>
-                Your answer: <strong>{item.userAnswer !== undefined ? item.options[item.userAnswer] : 'Not answered'}</strong>
+                Your answer:{' '}
+                <strong>
+                  {item.userAnswer >= 0 && item.options[item.userAnswer]
+                    ? item.options[item.userAnswer]
+                    : 'Not answered'}
+                </strong>
                 {!item.isCorrect && (
                   <>
-                    {' '}· Correct answer: <strong style={{ color: 'var(--success-600)' }}>{item.options[item.correctAnswer]}</strong>
+                    {' '}· Correct answer:{' '}
+                    <strong style={{ color: 'var(--success-600)' }}>
+                      {item.options[item.correctAnswer]}
+                    </strong>
                   </>
                 )}
               </div>
