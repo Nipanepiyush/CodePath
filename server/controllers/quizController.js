@@ -2,6 +2,7 @@ import Quiz from '../models/Quiz.js';
 import QuizResult from '../models/QuizResult.js';
 import { generateQuizWithAI, isAiConfigured } from '../services/aiService.js';
 import { createAndDeliverNotification } from '../services/notificationService.js';
+import { recordLearningActivity } from '../services/streakService.js';
 
 const CURATED_BANK = [
   {
@@ -222,6 +223,8 @@ export async function submitQuiz(req, res, next) {
       answersSubmitted: breakdown.map((b) => b.userAnswer),
     });
 
+    const streakInfo = await recordLearningActivity(req.user._id, 'quiz_completed', quiz._id);
+
     if (req.user.notificationPreferences?.achievementNotifications !== false) {
       const totalQuizzes = await QuizResult.countDocuments({ user: req.user._id });
       const firstName = (req.user.name || 'Student').trim().split(' ')[0];
@@ -243,6 +246,7 @@ export async function submitQuiz(req, res, next) {
         ...result.toObject(),
         breakdown,
       },
+      streak: streakInfo,
     });
   } catch (err) {
     next(err);

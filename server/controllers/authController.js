@@ -6,29 +6,6 @@ import { sendPasswordResetEmail, isEmailConfigured } from '../services/emailServ
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
-function updateStreak(user) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  if (!user.lastActiveDate) {
-    user.streak = 1;
-    user.lastActiveDate = today;
-    return;
-  }
-
-  const last = new Date(user.lastActiveDate);
-  last.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((today - last) / (1000 * 60 * 60 * 24));
-
-  if (diffDays === 1) {
-    user.streak = (user.streak || 0) + 1;
-    user.lastActiveDate = today;
-  } else if (diffDays > 1) {
-    user.streak = 1;
-    user.lastActiveDate = today;
-  }
-}
-
 export async function register(req, res, next) {
   try {
     const { name, email, password, confirmPassword, skillLevel } = req.body;
@@ -62,7 +39,9 @@ export async function register(req, res, next) {
       email: normalizedEmail,
       passwordHash,
       skillLevel: allowedLevel,
-      streak: 1,
+      streak: 0,
+      longestStreak: 0,
+      lastLearningDate: '',
       lastActiveDate: new Date(),
     });
 
@@ -91,7 +70,7 @@ export async function login(req, res, next) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    updateStreak(user);
+    user.lastActiveDate = new Date();
     await user.save();
 
     const csrfToken = setAuthCookies(res, user._id.toString());

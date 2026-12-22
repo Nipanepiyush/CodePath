@@ -111,10 +111,50 @@ export default function Dashboard() {
         <StatCard
           title="Coding Streak"
           value={`${stats.codingStreak ?? 0} Days`}
-          subtitle={`${stats.learningHours ?? 0} hrs study time`}
+          subtitle={`Longest: ${stats.longestStreak ?? 0} Days · ${stats.completedToday ? 'Secured today' : 'Pending today'}`}
           icon={Flame}
           tone="amber"
         />
+      </section>
+
+      {/* Daily Streak Status Banner */}
+      <section
+        className="card"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.85rem',
+          background: stats.completedToday ? 'var(--success-bg)' : 'var(--warning-bg)',
+          borderColor: stats.completedToday ? 'var(--success-border)' : 'var(--warning-border)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <Flame size={20} color={stats.completedToday ? 'var(--success)' : '#d97706'} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
+              {!stats.completedToday
+                ? 'Your streak is waiting! Complete a quiz or solve a coding challenge to continue.'
+                : (stats.todayActivitiesCount || 0) > 1
+                ? "Awesome! Your learning progress is growing. Today's streak is already secured."
+                : 'Great work! Your learning streak is updated. 🔥'}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>
+              Current streak: <strong>{stats.codingStreak ?? 0}</strong> day(s) · Longest streak:{' '}
+              <strong>{stats.longestStreak ?? 0}</strong> day(s) · Today&apos;s qualifying activities:{' '}
+              <strong>{stats.todayActivitiesCount ?? 0}</strong>
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <Link to="/quiz" className="btn btn-primary btn-sm">
+            Take Quiz
+          </Link>
+          <Link to="/coding" className="btn btn-secondary btn-sm">
+            Coding Puzzles
+          </Link>
+        </div>
       </section>
 
       <div className="dashboard-grid">

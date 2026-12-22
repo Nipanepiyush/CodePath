@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { CodingProblem, CodeSubmission } from '../models/CodingProblem.js';
+import { recordLearningActivity } from '../services/streakService.js';
 
 async function findProblem(idOrSlug) {
   if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
@@ -98,12 +99,23 @@ export async function submitSolution(req, res, next) {
       feedback,
     });
 
+    let streakInfo = null;
+    if (matched) {
+      streakInfo = await recordLearningActivity(
+        req.user._id,
+        'coding_problem_solved',
+        problem._id,
+        { idempotencyKey: `coding:${submission._id}` }
+      );
+    }
+
     res.status(201).json({
       submission,
       passed: matched,
       status,
       feedback,
       explanation: matched ? problem.explanation : undefined,
+      streak: streakInfo,
     });
   } catch (err) {
     next(err);

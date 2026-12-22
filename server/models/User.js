@@ -75,6 +75,14 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    longestStreak: {
+      type: Number,
+      default: 0,
+    },
+    lastLearningDate: {
+      type: String,
+      default: '',
+    },
     learningHours: {
       type: Number,
       default: 0,

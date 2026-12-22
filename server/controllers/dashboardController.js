@@ -3,6 +3,8 @@ import Progress from '../models/Progress.js';
 import QuizResult from '../models/QuizResult.js';
 import Lesson from '../models/Lesson.js';
 import { CodeSubmission } from '../models/CodingProblem.js';
+import LearningActivity from '../models/LearningActivity.js';
+import { getEffectiveStreakState } from '../services/streakService.js';
 
 export async function getDashboard(req, res, next) {
   try {
@@ -126,12 +128,21 @@ export async function getDashboard(req, res, next) {
     const strongTopics = topicMastery.filter((t) => t.score >= 75);
     const weakTopics = topicMastery.filter((t) => t.score < 75);
 
+    const streakState = getEffectiveStreakState(req.user);
+    const todayActivitiesCount = await LearningActivity.countDocuments({
+      userId,
+      localDate: streakState.todayLocal,
+    });
+
     res.json({
       studentName: req.user.name,
       coursesEnrolled: enrollments.length,
       lessonsCompleted: progressDocs.length,
       averageQuizScore,
-      codingStreak: req.user.streak || 0,
+      codingStreak: streakState.currentStreak,
+      longestStreak: streakState.longestStreak,
+      completedToday: streakState.completedToday,
+      todayActivitiesCount,
       learningHours: req.user.learningHours || 0,
       recentActivities: activities,
       weeklyActivity,
