@@ -29,13 +29,54 @@ export default function Login() {
 
   return (
     <div className="auth-page">
-      <header style={{ padding: '1.15rem 1.5rem', maxWidth: 1120, width: '100%', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Link to="/" className="brand-link">
-          <BrandLogo size={36} />
-        </Link>
-        <Link to="/" className="btn btn-ghost btn-sm">
-          Back to Home
-        </Link>
+      <header
+        style={{
+          width: '100%',
+          background: 'rgba(255, 255, 255, 0.92)',
+          backdropFilter: 'blur(8px)',
+          borderBottom: '1px solid var(--border)',
+        }}
+      >
+        <div
+          style={{
+            padding: '0.95rem 1.5rem',
+            maxWidth: 1120,
+            width: '100%',
+            margin: '0 auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <Link to="/" className="brand-link">
+            <BrandLogo size={36} />
+          </Link>
+
+          <nav
+            aria-label="Preview Navigation"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '1.5rem',
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {['Home', 'Achievements', 'Score', 'Profile'].map((item) => (
+              <span
+                key={item}
+                role="link"
+                aria-disabled="true"
+                style={{ cursor: 'default', userSelect: 'none' }}
+              >
+                {item}
+              </span>
+            ))}
+          </nav>
+        </div>
       </header>
 
       <main className="auth-shell">
@@ -65,10 +106,6 @@ export default function Login() {
               </div>
             ))}
           </div>
-
-          <pre className="code-block" style={{ margin: 0, maxWidth: 440, boxShadow: 'var(--shadow-md)' }}>{`// Your daily progress syncs automatically
-const nextStep = await codepath.getRecommendedTopic();
-console.log("Ready:", nextStep.title);`}</pre>
         </section>
 
         {/* Right Elevated Auth Card */}
@@ -124,7 +161,12 @@ console.log("Ready:", nextStep.title);`}</pre>
             </div>
 
             <div className="form-field">
-              <label htmlFor="login-password">Password</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label htmlFor="login-password">Password</label>
+                <Link to="/forgot-password" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--primary)' }}>
+                  Forgot password?
+                </Link>
+              </div>
               <div style={{ position: 'relative' }}>
                 <input
                   id="login-password"

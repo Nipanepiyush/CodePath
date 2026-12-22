@@ -33,6 +33,21 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    resetPasswordTokenHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    resetPasswordExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     avatar: {
       type: String,
       default: '',

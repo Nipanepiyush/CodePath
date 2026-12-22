@@ -2,6 +2,7 @@ import Course from '../models/Course.js';
 import Lesson from '../models/Lesson.js';
 import { CodingProblem } from '../models/CodingProblem.js';
 import { seedCurriculumEngine } from './curriculumSeed.js';
+import { seedReferencesAndBooks } from './referenceSeed.js';
 
 const COURSES_SEED = [
   {
@@ -367,5 +368,6 @@ export async function seedDatabase() {
   }
 
   await seedCurriculumEngine();
+  await seedReferencesAndBooks();
   console.log('Database seed verified (courses, lessons, coding problems).');
 }

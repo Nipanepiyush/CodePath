@@ -29,3 +29,22 @@ export async function updateStudentProfile(updates) {
   const { data } = await api.put('/users/profile', updates);
   return data.user;
 }
+
+export async function requestPasswordReset(email) {
+  const { data } = await api.post('/auth/forgot-password', { email });
+  return data;
+}
+
+export async function validatePasswordResetToken(token) {
+  const { data } = await api.get(`/auth/reset-password/validate?token=${encodeURIComponent(token)}`);
+  return data;
+}
+
+export async function resetPasswordWithToken({ token, password, confirmPassword }) {
+  const { data } = await api.post('/auth/reset-password', {
+    token,
+    password,
+    confirmPassword,
+  });
+  return data;
+}

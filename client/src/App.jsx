@@ -6,6 +6,8 @@ import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Courses from './pages/Courses';
 import CourseDetails from './pages/CourseDetails';
@@ -24,6 +26,8 @@ import Bookmarks from './pages/Bookmarks';
 import Revision from './pages/Revision';
 import MasteryDashboard from './pages/MasteryDashboard';
 import TopicDetails from './pages/TopicDetails';
+import BookLibrary from './pages/BookLibrary';
+import AdminReferences from './pages/AdminReferences';
 
 export default function App() {
   return (
@@ -34,6 +38,8 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
@@ -56,6 +62,8 @@ export default function App() {
                 <Route path="/revision" element={<Revision />} />
                 <Route path="/mastery" element={<MasteryDashboard />} />
                 <Route path="/topics/:slug" element={<TopicDetails />} />
+                <Route path="/books" element={<BookLibrary />} />
+                <Route path="/admin/references" element={<AdminReferences />} />
               </Route>
             </Route>
 

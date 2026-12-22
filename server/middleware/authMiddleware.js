@@ -52,9 +52,12 @@ export async function protect(req, res, next) {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
+    const user = await User.findById(decoded.id).select('+passwordChangedAt');
     if (!user) {
       return res.status(401).json({ message: 'User account no longer exists.' });
+    }
+    if (user.passwordChangedAt && decoded.iat * 1000 < user.passwordChangedAt.getTime()) {
+      return res.status(401).json({ message: 'Password was recently changed. Please log in again.' });
     }
 
     req.user = user;

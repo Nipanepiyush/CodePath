@@ -17,6 +17,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ProgressBar } from '../components/ProgressBar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import AdditionalResources from '../components/AdditionalResources';
 
 const SECTIONS = [
   { id: 'theory', label: 'A. Theory' },
@@ -454,6 +455,12 @@ export default function LessonDetails() {
           </div>
         </article>
       </div>
+
+      <AdditionalResources
+        courseId={lesson.course?._id}
+        chapterId={lesson.chapterSlug}
+        chapterTitle={lesson.chapterTitle}
+      />
     </div>
   );
 }

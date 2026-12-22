@@ -5,6 +5,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ProgressBar, CircularProgress } from '../components/ProgressBar';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import AdditionalResources from '../components/AdditionalResources';
 
 export default function CourseDetails() {
   const { id } = useParams();
@@ -13,6 +14,7 @@ export default function CourseDetails() {
   const [lessons, setLessons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
+  const [selectedChapterSlug, setSelectedChapterSlug] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -22,6 +24,9 @@ export default function CourseDetails() {
         if (active) {
           setCourse(data.course);
           setLessons(data.lessons || []);
+          if (data.course?.chapters?.length) {
+            setSelectedChapterSlug(data.course.chapters[0].slug);
+          }
         }
       } finally {
         if (active) setLoading(false);
@@ -173,6 +178,32 @@ export default function CourseDetails() {
           })}
         </div>
       </section>
+
+      {course.chapters?.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontWeight: 700, fontSize: '0.92rem' }}>Browse Chapter References</span>
+            <select
+              className="form-select"
+              style={{ width: 'auto', minWidth: 240 }}
+              value={selectedChapterSlug}
+              onChange={(e) => setSelectedChapterSlug(e.target.value)}
+              aria-label="Select chapter for resources"
+            >
+              {course.chapters.map((ch, idx) => (
+                <option key={ch.slug} value={ch.slug}>
+                  Chapter {idx + 1}: {ch.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <AdditionalResources
+            courseId={course._id}
+            chapterId={selectedChapterSlug}
+            chapterTitle={course.chapters.find((c) => c.slug === selectedChapterSlug)?.title}
+          />
+        </div>
+      )}
     </div>
   );
 }

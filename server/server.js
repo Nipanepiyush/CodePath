@@ -25,6 +25,7 @@ import codingRoutes from './routes/codingRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import questionRoutes from './routes/questionRoutes.js';
 import learningRoutes from './routes/learningRoutes.js';
+import referenceRoutes from './routes/referenceRoutes.js';
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -76,6 +77,7 @@ app.use('/api/coding', codingRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/questions', questionRoutes);
 app.use('/api/learning', learningRoutes);
+app.use('/api/references', referenceRoutes);
 
 // Error handling
 app.use(notFound);

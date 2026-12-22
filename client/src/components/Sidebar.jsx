@@ -15,6 +15,8 @@ import {
   User,
   Award,
   CheckSquare,
+  Library,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import BrandLogo from './BrandLogo';
@@ -24,6 +26,7 @@ const LEARN_NAV = [
   { to: '/my-learning', label: 'My Learning', icon: BookOpen },
   { to: '/courses', label: 'Explore Courses', icon: Compass },
   { to: '/roadmap', label: 'Learning Roadmap', icon: Map },
+  { to: '/books', label: 'Book Library', icon: Library },
 ];
 
 const PRACTICE_NAV = [
@@ -125,6 +128,16 @@ export default function Sidebar({ isOpen, onClose }) {
             <Settings size={17} />
             <span>Settings</span>
           </NavLink>
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/admin/references"
+              onClick={onClose}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            >
+              <ShieldCheck size={17} />
+              <span>Manage References</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-footer">
