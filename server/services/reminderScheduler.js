@@ -3,6 +3,10 @@ import User from '../models/User.js';
 import Progress from '../models/Progress.js';
 import QuizResult from '../models/QuizResult.js';
 import { createAndDeliverNotification } from './notificationService.js';
+import { isEmailConfigured, sendStreakReminderEmail } from './emailService.js';
+
+const FIFTEEN_HOURS_MS = 15 * 60 * 60 * 1000;
+const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function getLocalDateAndTime(timezone = 'UTC', now = new Date()) {
   let tz = timezone || 'UTC';
@@ -98,12 +102,76 @@ export async function processDailyReminders(now = new Date()) {
   }
 }
 
+export async function processFifteenHourStreakEmails(now = new Date(), deps = {}) {
+  const emailEnabled = deps.isEmailConfigured ? deps.isEmailConfigured() : isEmailConfigured();
+  if (!emailEnabled) return { checked: 0, sent: 0 };
+
+  const cutoff15h = new Date(now.getTime() - FIFTEEN_HOURS_MS);
+  const cutoff14d = new Date(now.getTime() - FOURTEEN_DAYS_MS);
+
+  const candidates = await User.find({
+    'notificationPreferences.emailStreakReminders': { $ne: false },
+    'notificationPreferences.streakInactivityEmailSentAt': null,
+    $or: [
+      { lastLearningActivityAt: { $lte: cutoff15h, $gte: cutoff14d } },
+      { lastLearningActivityAt: null, createdAt: { $lte: cutoff15h, $gte: cutoff14d } },
+    ],
+  });
+
+  const sendMail = deps.sendStreakReminderEmail || sendStreakReminderEmail;
+  const notify = deps.createAndDeliverNotification || createAndDeliverNotification;
+
+  let sent = 0;
+  for (const user of candidates) {
+    // Atomically claim the 15h reminder slot so concurrent runs/restarts don't duplicate emails
+    const claimed = await User.findOneAndUpdate(
+      {
+        _id: user._id,
+        'notificationPreferences.streakInactivityEmailSentAt': null,
+      },
+      { $set: { 'notificationPreferences.streakInactivityEmailSentAt': now } },
+      { new: true }
+    );
+    if (!claimed) continue;
+
+    const firstName = (user.name || 'Student').trim().split(' ')[0];
+    try {
+      await sendMail({
+        to: user.email,
+        name: firstName,
+        currentStreak: user.streak || 0,
+      });
+
+      await notify({
+        userId: user._id,
+        title: '15-Hour Streak Reminder Sent',
+        message: `Hey ${firstName}! It has been 15 hours since your last qualifying activity. Complete a quiz or coding challenge to keep your streak going!`,
+        type: 'streak_reminder',
+        actionUrl: '/quiz',
+      });
+      sent += 1;
+    } catch (err) {
+      // Roll back claim if SMTP failed transiently so it can retry later
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { 'notificationPreferences.streakInactivityEmailSentAt': null } }
+      );
+      console.error(`Failed 15h streak email for ${user.email}:`, err.message);
+    }
+  }
+
+  return { checked: candidates.length, sent };
+}
+
 export function startReminderScheduler() {
   const task = cron.schedule('* * * * *', () => {
     processDailyReminders().catch((err) => {
       console.error('Reminder scheduler error:', err.message);
     });
+    processFifteenHourStreakEmails().catch((err) => {
+      console.error('15h streak email scheduler error:', err.message);
+    });
   });
-  console.log('Daily learning reminder scheduler started.');
+  console.log('Daily learning reminder & 15h streak email scheduler started.');
   return task;
 }

@@ -83,6 +83,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    lastLearningActivityAt: {
+      type: Date,
+      default: null,
+    },
     learningHours: {
       type: Number,
       default: 0,
@@ -104,7 +108,9 @@ const userSchema = new mongoose.Schema(
       browserPushEnabled: { type: Boolean, default: false },
       achievementNotifications: { type: Boolean, default: true },
       courseUpdateNotifications: { type: Boolean, default: true },
+      emailStreakReminders: { type: Boolean, default: true },
       lastReminderLocalDate: { type: String, default: '' },
+      streakInactivityEmailSentAt: { type: Date, default: null },
     },
     pushSubscriptions: {
       type: [pushSubscriptionSchema],

@@ -8,6 +8,7 @@ import {
   getEffectiveStreakState,
   recordLearningActivity,
 } from '../services/streakService.js';
+import { processFifteenHourStreakEmails } from '../services/reminderScheduler.js';
 
 describe('Streak Date & State Calculations', () => {
   it('computes timezone-aware local calendar dates accurately', () => {
@@ -145,5 +146,63 @@ describe('recordLearningActivity Rules & Idempotency', () => {
     const r4 = await recordLearningActivity('user-1', 'quiz_completed', 'quiz-3', { now: day4 });
     assert.equal(r4.currentStreak, 1);
     assert.equal(r4.longestStreak, 2);
+  });
+});
+
+describe('15-Hour Streak Inactivity Email Notification', () => {
+  const origFind = User.find;
+  const origFindOneAndUpdate = User.findOneAndUpdate;
+
+  afterEach(() => {
+    User.find = origFind;
+    User.findOneAndUpdate = origFindOneAndUpdate;
+  });
+
+  it('sends email and in-app notification once after 15+ hours of streak inactivity and skips duplicates', async () => {
+    const now = new Date('2026-12-24T12:00:00Z');
+    const inactiveUser = {
+      _id: 'u-15h',
+      name: 'Piyush Nipane',
+      email: 'piyush@example.com',
+      streak: 3,
+      lastLearningActivityAt: new Date(now.getTime() - 16 * 60 * 60 * 1000),
+      notificationPreferences: { emailStreakReminders: true, streakInactivityEmailSentAt: null },
+    };
+
+    User.find = async () => (inactiveUser.notificationPreferences.streakInactivityEmailSentAt ? [] : [inactiveUser]);
+    User.findOneAndUpdate = async (filter, update) => {
+      if (filter['notificationPreferences.streakInactivityEmailSentAt'] === null) {
+        if (inactiveUser.notificationPreferences.streakInactivityEmailSentAt !== null) return null;
+        inactiveUser.notificationPreferences.streakInactivityEmailSentAt =
+          update.$set['notificationPreferences.streakInactivityEmailSentAt'];
+        return inactiveUser;
+      }
+      return null;
+    };
+
+    const emails = [];
+    const notifs = [];
+
+    const firstRun = await processFifteenHourStreakEmails(now, {
+      isEmailConfigured: () => true,
+      sendStreakReminderEmail: async (payload) => emails.push(payload),
+      createAndDeliverNotification: async (payload) => notifs.push(payload),
+    });
+
+    assert.equal(firstRun.sent, 1);
+    assert.equal(emails.length, 1);
+    assert.equal(emails[0].to, 'piyush@example.com');
+    assert.equal(emails[0].currentStreak, 3);
+    assert.equal(notifs.length, 1);
+
+    // Second run must not send duplicate email
+    const secondRun = await processFifteenHourStreakEmails(now, {
+      isEmailConfigured: () => true,
+      sendStreakReminderEmail: async (payload) => emails.push(payload),
+      createAndDeliverNotification: async (payload) => notifs.push(payload),
+    });
+
+    assert.equal(secondRun.sent, 0);
+    assert.equal(emails.length, 1);
   });
 });

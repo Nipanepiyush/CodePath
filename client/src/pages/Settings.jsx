@@ -33,6 +33,7 @@ export default function Settings() {
   const [timezone, setTimezone] = useState(prefs.timezone || detectedTz);
   const [achievementNotifications, setAchievementNotifications] = useState(prefs.achievementNotifications ?? true);
   const [courseUpdateNotifications, setCourseUpdateNotifications] = useState(prefs.courseUpdateNotifications ?? true);
+  const [emailStreakReminders, setEmailStreakReminders] = useState(prefs.emailStreakReminders ?? true);
 
   const [pushLoading, setPushLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,6 +78,7 @@ export default function Settings() {
           timezone,
           achievementNotifications,
           courseUpdateNotifications,
+          emailStreakReminders,
         },
       });
       setSaved(true);
@@ -200,6 +202,16 @@ export default function Settings() {
               type="checkbox"
               checked={courseUpdateNotifications}
               onChange={(e) => setCourseUpdateNotifications(e.target.checked)}
+              style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
+            />
+          </label>
+
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 500 }}>
+            <span>15-hour streak inactivity email reminders</span>
+            <input
+              type="checkbox"
+              checked={emailStreakReminders}
+              onChange={(e) => setEmailStreakReminders(e.target.checked)}
               style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
             />
           </label>

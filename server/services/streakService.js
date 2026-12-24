@@ -107,7 +107,12 @@ export async function recordLearningActivity(userId, activityType, activityId, o
     { _id: user._id, lastLearningDate: prevLocalDate },
     {
       $inc: { streak: 1 },
-      $set: { lastLearningDate: localDate, lastActiveDate: now },
+      $set: {
+        lastLearningDate: localDate,
+        lastActiveDate: now,
+        lastLearningActivityAt: now,
+        'notificationPreferences.streakInactivityEmailSentAt': null,
+      },
     },
     { new: true }
   );
@@ -117,7 +122,13 @@ export async function recordLearningActivity(userId, activityType, activityId, o
     updatedUser = await User.findOneAndUpdate(
       { _id: user._id, lastLearningDate: { $ne: localDate } },
       {
-        $set: { streak: 1, lastLearningDate: localDate, lastActiveDate: now },
+        $set: {
+          streak: 1,
+          lastLearningDate: localDate,
+          lastActiveDate: now,
+          lastLearningActivityAt: now,
+          'notificationPreferences.streakInactivityEmailSentAt': null,
+        },
       },
       { new: true }
     );
@@ -127,7 +138,13 @@ export async function recordLearningActivity(userId, activityType, activityId, o
   if (!updatedUser) {
     updatedUser = await User.findByIdAndUpdate(
       user._id,
-      { $set: { lastActiveDate: now } },
+      {
+        $set: {
+          lastActiveDate: now,
+          lastLearningActivityAt: now,
+          'notificationPreferences.streakInactivityEmailSentAt': null,
+        },
+      },
       { new: true }
     );
   }

@@ -93,3 +93,63 @@ export async function sendPasswordResetEmail({ to, name, resetUrl }) {
     html,
   });
 }
+
+export async function sendStreakReminderEmail({ to, name, currentStreak = 0, dashboardUrl }) {
+  const transporter = createTransporter();
+  const safeName = name ? String(name).replace(/[<>]/g, '') : 'Student';
+  const targetUrl = dashboardUrl || `${process.env.CLIENT_URL || 'http://localhost:5173'}/dashboard`;
+
+  const html = `
+  <!doctype html>
+  <html>
+    <body style="margin:0;padding:0;background:#f8fafc;font-family:Inter,Arial,sans-serif;color:#0f172a;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
+        <tr>
+          <td align="center">
+            <table width="100%" style="max-width:560px;background:#ffffff;border-radius:14px;padding:32px;border:1px solid #e2e8f0;">
+              <tr>
+                <td>
+                  <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px;">
+                    <span style="color:#0f172a;">Code</span><span style="color:#2eb88a;">Path</span>
+                  </div>
+                  <p style="margin:0 0 20px;font-size:13px;color:#64748b;">
+                    Learn smarter. Code better. Progress further.
+                  </p>
+
+                  <h1 style="margin:0 0 12px;font-size:20px;color:#0f172a;">Your Learning Streak Is Waiting!</h1>
+                  <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#334155;">
+                    Hi ${safeName}, it has been over <strong>15 hours</strong> since your last qualifying learning activity on CodePath.
+                    Complete one quiz or solve a coding challenge to keep your momentum going!
+                  </p>
+
+                  <div style="margin:18px 0;padding:12px 16px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;font-size:14px;color:#92400e;">
+                    Current Streak: <strong>${currentStreak} Day(s)</strong>
+                  </div>
+
+                  <div style="margin:24px 0;">
+                    <a href="${targetUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 24px;border-radius:8px;">
+                      Continue Learning
+                    </a>
+                  </div>
+
+                  <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;" />
+                  <p style="margin:0;font-size:12px;color:#94a3b8;">
+                    You can manage streak email reminders anytime in your CodePath Settings.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>
+  `;
+
+  await transporter.sendMail({
+    from: `"CodePath Learning" <${process.env.EMAIL_USER}>`,
+    to,
+    subject: `Hey ${safeName}, keep your CodePath learning streak alive!`,
+    html,
+  });
+}

@@ -67,7 +67,12 @@ export async function updateProfile(req, res, next) {
           typeof p.courseUpdateNotifications === 'boolean'
             ? p.courseUpdateNotifications
             : current.courseUpdateNotifications,
+        emailStreakReminders:
+          typeof p.emailStreakReminders === 'boolean'
+            ? p.emailStreakReminders
+            : current.emailStreakReminders,
         lastReminderLocalDate: current.lastReminderLocalDate || '',
+        streakInactivityEmailSentAt: current.streakInactivityEmailSentAt || null,
       };
     }
 
