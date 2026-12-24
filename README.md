@@ -343,7 +343,7 @@ This project is developed for learning, development and practical implementation
 
 🌐 Live Demo
 
-Visit Website: CodePath – Live Application
+Visit Website: CodePath – [Live Application](https://code-path-ecru.vercel.app)
 
 ---
 
