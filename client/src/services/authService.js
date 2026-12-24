@@ -1,7 +1,8 @@
-import api from './api';
+import api, { setCsrfToken } from './api';
 
 export async function loginStudent({ email, password }) {
   const { data } = await api.post('/auth/login', { email, password });
+  if (data.csrfToken) setCsrfToken(data.csrfToken);
   return data.user;
 }
 
@@ -13,16 +14,22 @@ export async function registerStudent({ name, email, password, confirmPassword, 
     confirmPassword,
     skillLevel,
   });
+  if (data.csrfToken) setCsrfToken(data.csrfToken);
   return data.user;
 }
 
 export async function fetchCurrentUser() {
   const { data } = await api.get('/auth/me');
+  if (data.csrfToken) setCsrfToken(data.csrfToken);
   return data.user;
 }
 
 export async function logoutStudent() {
-  await api.post('/auth/logout');
+  try {
+    await api.post('/auth/logout');
+  } finally {
+    setCsrfToken('');
+  }
 }
 
 export async function updateStudentProfile(updates) {

@@ -86,7 +86,8 @@ export async function logout(_req, res) {
 }
 
 export async function getMe(req, res) {
-  res.json({ user: req.user.toJSON() });
+  const csrfToken = req.cookies?.codepath_csrf || null;
+  res.json({ user: req.user.toJSON(), csrfToken });
 }
 
 export async function forgotPassword(req, res, next) {

@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 
 import { connectDB } from './config/db.js';
+import { createCorsOptions } from './config/corsConfig.js';
 import { initSocket } from './config/socket.js';
 import { seedDatabase } from './utils/seedData.js';
 import { startReminderScheduler } from './services/reminderScheduler.js';
@@ -30,18 +31,17 @@ import referenceRoutes from './routes/referenceRoutes.js';
 const app = express();
 const httpServer = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// Trust reverse proxy (Render / Vercel / Nginx) for accurate IPs and HTTPS cookies
+app.set('trust proxy', 1);
 
 // Security & parsing middleware
-app.use(helmet());
 app.use(
-  cors({
-    origin: CLIENT_URL,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
+app.use(cors(createCorsOptions()));
 app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 

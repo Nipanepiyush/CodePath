@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { createCorsOptions } from './corsConfig.js';
 
 let ioInstance = null;
 
@@ -15,12 +16,8 @@ function parseCookies(cookieHeader = '') {
 }
 
 export function initSocket(httpServer) {
-  const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
   ioInstance = new Server(httpServer, {
-    cors: {
-      origin: CLIENT_URL,
-      credentials: true,
-    },
+    cors: createCorsOptions(),
   });
 
   ioInstance.use(async (socket, next) => {

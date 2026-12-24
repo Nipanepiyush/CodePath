@@ -5,9 +5,32 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'http://localhost:5000/api';
 
+let memoryCsrfToken = '';
+
+export function setCsrfToken(token) {
+  memoryCsrfToken = token || '';
+  try {
+    if (token) sessionStorage.setItem('codepath_csrf', token);
+    else sessionStorage.removeItem('codepath_csrf');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function getCookie(name) {
   const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
   return match ? decodeURIComponent(match[2]) : null;
+}
+
+function getCsrfToken() {
+  if (memoryCsrfToken) return memoryCsrfToken;
+  try {
+    const stored = sessionStorage.getItem('codepath_csrf');
+    if (stored) return stored;
+  } catch {
+    // Ignore storage errors
+  }
+  return getCookie('codepath_csrf');
 }
 
 const api = axios.create({
@@ -21,7 +44,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const method = (config.method || 'get').toLowerCase();
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
-    const csrf = getCookie('codepath_csrf');
+    const csrf = getCsrfToken();
     if (csrf) {
       config.headers['X-CSRF-Token'] = csrf;
     }
