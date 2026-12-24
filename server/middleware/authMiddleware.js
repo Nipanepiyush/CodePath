@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 export function getCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
   return {
     httpOnly: true,
     secure: isProd,
@@ -20,7 +20,7 @@ export function setAuthCookies(res, userId) {
   }
   const token = jwt.sign({ id: userId }, secret, { expiresIn: '7d' });
   const csrfToken = crypto.randomBytes(24).toString('hex');
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
 
   res.cookie('codepath_token', token, getCookieOptions());
   res.cookie('codepath_csrf', csrfToken, {
@@ -30,11 +30,11 @@ export function setAuthCookies(res, userId) {
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
-  return csrfToken;
+  return { token, csrfToken };
 }
 
 export function clearAuthCookies(res) {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
   const base = { secure: isProd, sameSite: isProd ? 'none' : 'lax', path: '/' };
   res.clearCookie('codepath_token', { ...base, httpOnly: true });
   res.clearCookie('codepath_csrf', { ...base, httpOnly: false });

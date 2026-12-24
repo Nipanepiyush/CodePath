@@ -45,8 +45,8 @@ export async function register(req, res, next) {
       lastActiveDate: new Date(),
     });
 
-    const csrfToken = setAuthCookies(res, user._id.toString());
-    res.status(201).json({ user: user.toJSON(), csrfToken });
+    const { token, csrfToken } = setAuthCookies(res, user._id.toString());
+    res.status(201).json({ user: user.toJSON(), token, csrfToken });
   } catch (err) {
     next(err);
   }
@@ -73,8 +73,8 @@ export async function login(req, res, next) {
     user.lastActiveDate = new Date();
     await user.save();
 
-    const csrfToken = setAuthCookies(res, user._id.toString());
-    res.json({ user: user.toJSON(), csrfToken });
+    const { token, csrfToken } = setAuthCookies(res, user._id.toString());
+    res.json({ user: user.toJSON(), token, csrfToken });
   } catch (err) {
     next(err);
   }

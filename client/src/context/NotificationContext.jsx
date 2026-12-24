@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { io } from 'socket.io-client';
-import api from '../services/api';
+import api, { getAuthToken } from '../services/api';
 import { useAuth } from './AuthContext';
 
 const NotificationContext = createContext(null);
@@ -54,6 +54,7 @@ export function NotificationProvider({ children }) {
 
     const socket = io(getSocketOrigin(), {
       withCredentials: true,
+      auth: { token: getAuthToken() },
       transports: ['websocket', 'polling'],
     });
 

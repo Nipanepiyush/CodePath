@@ -5,7 +5,33 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'http://localhost:5000/api';
 
+const TOKEN_KEY = 'codepath_token';
+let memoryAuthToken = '';
 let memoryCsrfToken = '';
+
+export function setAuthToken(token) {
+  memoryAuthToken = token || '';
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getAuthToken() {
+  if (memoryAuthToken) return memoryAuthToken;
+  try {
+    const stored = localStorage.getItem(TOKEN_KEY);
+    if (stored) {
+      memoryAuthToken = stored;
+      return stored;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return '';
+}
 
 export function setCsrfToken(token) {
   memoryCsrfToken = token || '';
@@ -42,6 +68,11 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
   const method = (config.method || 'get').toLowerCase();
   if (['post', 'put', 'patch', 'delete'].includes(method)) {
     const csrf = getCsrfToken();
@@ -55,6 +86,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const url = error.config?.url || '';
+    if (
+      error.response?.status === 401 &&
+      !url.includes('/auth/login') &&
+      !url.includes('/auth/register')
+    ) {
+      setAuthToken('');
+    }
     const message =
       error.response?.data?.message ||
       error.message ||

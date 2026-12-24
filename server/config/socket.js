@@ -23,9 +23,12 @@ export function initSocket(httpServer) {
   ioInstance.use(async (socket, next) => {
     try {
       const cookies = parseCookies(socket.handshake.headers?.cookie || '');
-      const token = cookies.codepath_token;
+      let token = cookies.codepath_token || socket.handshake.auth?.token;
+      if (!token && socket.handshake.headers?.authorization?.startsWith('Bearer ')) {
+        token = socket.handshake.headers.authorization.split(' ')[1];
+      }
       if (!token) {
-        return next(new Error('Unauthorized: missing session cookie'));
+        return next(new Error('Unauthorized: missing session token'));
       }
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.id).select('+passwordChangedAt');
