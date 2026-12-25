@@ -1,86 +1,13 @@
 import Quiz from '../models/Quiz.js';
 import QuizResult from '../models/QuizResult.js';
 import { generateQuizWithAI, isAiConfigured } from '../services/aiService.js';
+import {
+  getUserQuestionHistory,
+  loadCuratedPool,
+  selectCuratedQuestions,
+} from '../services/curatedQuizService.js';
 import { createAndDeliverNotification } from '../services/notificationService.js';
 import { recordLearningActivity } from '../services/streakService.js';
-
-const CURATED_BANK = [
-  {
-    language: 'Java',
-    topic: 'OOP Concepts',
-    difficulty: 'Beginner',
-    type: 'Conceptual',
-    question: 'Which OOP principle allows a subclass to provide a specific implementation of a method already defined in its parent class?',
-    options: ['Encapsulation', 'Method Overriding', 'Abstraction', 'Constructor Chaining'],
-    correctAnswer: 1,
-    explanation: 'Method overriding lets a child class redefine an inherited method from its superclass with the same signature.',
-  },
-  {
-    language: 'Java',
-    topic: 'Loops',
-    difficulty: 'Beginner',
-    type: 'Output Prediction',
-    question: 'What is the output of:\nfor (int i = 1; i <= 3; i++) { System.out.print(i * 2 + " "); }',
-    options: ['1 2 3', '2 4 6', '2 4', '1 3 5'],
-    correctAnswer: 1,
-    explanation: 'i takes values 1, 2, and 3, so i * 2 prints 2, 4, and 6 separated by spaces.',
-  },
-  {
-    language: 'Python',
-    topic: 'Data Structures',
-    difficulty: 'Beginner',
-    type: 'Multiple-choice',
-    question: 'Which Python data structure is mutable and preserves insertion order?',
-    options: ['tuple', 'list', 'frozenset', 'int'],
-    correctAnswer: 1,
-    explanation: 'Python lists are mutable sequences that maintain insertion order.',
-  },
-  {
-    language: 'JavaScript',
-    topic: 'Async JS',
-    difficulty: 'Intermediate',
-    type: 'Debugging',
-    question: 'Why does `const data = fetch(url); console.log(data.json());` throw a TypeError?',
-    options: [
-      'fetch() returns a Promise, not the Response object directly',
-      'fetch() only works in Node.js',
-      'console.log cannot print JSON',
-      'url must be an array',
-    ],
-    correctAnswer: 0,
-    explanation: 'fetch() is asynchronous and returns a Promise<Response>. You must await fetch(url) before calling .json().',
-  },
-  {
-    language: 'C++',
-    topic: 'Pointers & References',
-    difficulty: 'Intermediate',
-    type: 'Logical',
-    question: 'What is a key difference between a C++ reference and a pointer?',
-    options: [
-      'A reference cannot be null and must be initialized when declared',
-      'A pointer cannot be reassigned',
-      'A reference uses more memory than a class',
-      'Pointers only work for integers',
-    ],
-    correctAnswer: 0,
-    explanation: 'In C++, references must be bound to a valid object at initialization and cannot be reseated or null.',
-  },
-  {
-    language: 'React.js',
-    topic: 'Hooks',
-    difficulty: 'Intermediate',
-    type: 'Code-based',
-    question: 'In React, what happens if you pass an empty dependency array `[]` to `useEffect(fn, [])`?',
-    options: [
-      'The effect runs on every single render',
-      'The effect runs only once after the initial mount',
-      'The effect never runs',
-      'React throws a syntax error',
-    ],
-    correctAnswer: 1,
-    explanation: 'An empty dependency array tells React the effect depends on no reactive values, so it runs once on mount.',
-  },
-];
 
 function sanitizeQuizForClient(quizDoc) {
   return {
@@ -110,23 +37,31 @@ export async function generateQuiz(req, res, next) {
     } = req.body;
 
     const numQuestions = Math.min(Math.max(Number(count) || 5, 1), 15);
+    const { attemptedSet, solvedSet } = await getUserQuestionHistory(req.user._id);
     let questions;
+    let meta = null;
 
     if (mode === 'bank') {
-      const filtered = CURATED_BANK.filter(
-        (q) => q.language.toLowerCase() === language.toLowerCase()
-      );
-      const pool = filtered.length > 0 ? filtered : CURATED_BANK;
-      questions = Array.from({ length: numQuestions }, (_, i) => {
-        const item = pool[i % pool.length];
-        return {
-          type: item.type,
-          question: item.question,
-          options: item.options,
-          correctAnswer: item.correctAnswer,
-          explanation: item.explanation,
-        };
+      const pool = await loadCuratedPool(language);
+      const selection = selectCuratedQuestions({
+        pool,
+        attemptedSet,
+        solvedSet,
+        language,
+        topic,
+        difficulty,
+        questionType,
+        count: numQuestions,
       });
+
+      if (selection.questions.length === 0) {
+        return res.status(404).json({
+          message: `No curated questions are available for ${language}.`,
+        });
+      }
+
+      questions = selection.questions;
+      meta = selection.meta;
     } else {
       if (!isAiConfigured()) {
         return res.status(503).json({
@@ -140,7 +75,16 @@ export async function generateQuiz(req, res, next) {
         difficulty,
         count: numQuestions,
         questionType,
+        excludeQuestions: Array.from(attemptedSet),
       });
+      meta = {
+        requestedCount: numQuestions,
+        returnedCount: questions.length,
+        notice:
+          questions.length < numQuestions
+            ? `AI generated ${questions.length} unique validated question(s).`
+            : '',
+      };
     }
 
     const quiz = await Quiz.create({
@@ -151,7 +95,7 @@ export async function generateQuiz(req, res, next) {
       questions,
     });
 
-    res.status(201).json({ quiz: sanitizeQuizForClient(quiz) });
+    res.status(201).json({ quiz: sanitizeQuizForClient(quiz), meta });
   } catch (err) {
     next(err);
   }

@@ -5,7 +5,12 @@ export function notFound(req, res, _next) {
 }
 
 export function errorHandler(err, _req, res, _next) {
-  let statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode =
+    err.statusCode && Number.isInteger(err.statusCode)
+      ? err.statusCode
+      : res.statusCode && res.statusCode !== 200
+        ? res.statusCode
+        : 500;
   let message = err.message || 'Internal Server Error';
 
   if (err.name === 'CastError') {

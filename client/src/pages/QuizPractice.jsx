@@ -16,6 +16,7 @@ export default function QuizPractice() {
   const [mode, setMode] = useState('bank');
 
   const [activeQuiz, setActiveQuiz] = useState(null);
+  const [quizMeta, setQuizMeta] = useState(null);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const [generating, setGenerating] = useState(false);
@@ -26,6 +27,7 @@ export default function QuizPractice() {
     e.preventDefault();
     setGenerating(true);
     setError('');
+    setQuizMeta(null);
     try {
       const { data } = await api.post('/quizzes/generate', {
         language,
@@ -36,6 +38,7 @@ export default function QuizPractice() {
         mode,
       });
       setActiveQuiz(data.quiz);
+      setQuizMeta(data.meta || null);
       setCurrentIdx(0);
       setAnswers({});
     } catch (err) {
@@ -160,6 +163,20 @@ export default function QuizPractice() {
         </form>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {quizMeta?.notice && (
+            <div
+              role="status"
+              className="card"
+              style={{
+                background: 'var(--primary-light)',
+                borderColor: '#BFDBFE',
+                color: 'var(--primary-dark)',
+                fontSize: '0.88rem',
+              }}
+            >
+              {quizMeta.notice}
+            </div>
+          )}
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
